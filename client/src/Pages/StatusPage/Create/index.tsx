@@ -22,7 +22,11 @@ import { useGet, usePost, usePut, useDelete } from "@/Hooks/UseApi";
 import type { Monitor } from "@/Types/Monitor";
 import { SelectableMonitorTypes } from "@/Types/Monitor";
 import type { Tag } from "@/Types/Tag";
-import type { MonitorDisplayType, StatusPageResponse } from "@/Types/StatusPage";
+import type {
+	MonitorDisplayType,
+	StatusPage,
+	StatusPageResponse,
+} from "@/Types/StatusPage";
 import { getMonitorTypeLabel, STATUS_PAGE_VISIBILITIES } from "@/Types/StatusPage";
 import type { User } from "@/Types/User";
 import { timezoneOptions } from "@/Utils/timezoneOptions";
@@ -93,6 +97,16 @@ const CreateStatusPage = () => {
 	// Fetch existing status page data when configuring
 	const { data: statusPageData, isLoading: isLoadingStatusPage } =
 		useGet<StatusPageResponse>(isCreate ? null : buildStatusPageKey(url));
+	const { data: adminStatusPages, isLoading: isLoadingAdminStatusPages } = useGet<
+		StatusPage[]
+	>(isCreate ? null : "/status-page/team");
+	const configuredStatusPage = useMemo(() => {
+		if (!statusPageData?.statusPage) return null;
+		const adminStatusPage = adminStatusPages?.find((page) => page.url === url);
+		return adminStatusPage
+			? { ...statusPageData.statusPage, ...adminStatusPage }
+			: statusPageData.statusPage;
+	}, [statusPageData, adminStatusPages, url]);
 
 	const { data: monitorsResponse } = useGet<Monitor[]>(monitorsUrl);
 	const monitors = useMemo(() => monitorsResponse ?? [], [monitorsResponse]);
@@ -127,7 +141,7 @@ const CreateStatusPage = () => {
 	const isSubmitting = isSubmittingPost || isSubmittingPut;
 
 	const { schema, defaults } = useStatusPageForm({
-		data: statusPageData?.statusPage ?? null,
+		data: configuredStatusPage,
 		monitors: statusPageData?.monitors ?? null,
 	});
 
@@ -268,7 +282,7 @@ const CreateStatusPage = () => {
 		}
 	};
 
-	if (!isCreate && isLoadingStatusPage) {
+	if (!isCreate && (isLoadingStatusPage || isLoadingAdminStatusPages)) {
 		return <BasePage>Loading...</BasePage>;
 	}
 	return (
