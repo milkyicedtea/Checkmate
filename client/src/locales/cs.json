@@ -2341,8 +2341,11 @@
 					"name": "Název stavové stránky",
 					"url": "Veřejná URL"
 				},
-				"published": "Publikováno",
-				"unpublished": "Nepublikováno"
+				"visibility": {
+					"team": "Pouze tým",
+					"users": "Vybraní uživatelé",
+					"public": "Veřejná"
+				}
 			},
 			"title": "Stavové stránky",
 			"details": {
@@ -2358,10 +2361,33 @@
 			"form": {
 				"access": {
 					"title": "Přístup",
-					"description": "Pokud je vaše stavová stránka připravena, můžete ji označit jako publikovanou.",
+					"description": "Vyberte, kdo může tuto stránku stavu zobrazit.",
 					"option": {
-						"published": {
-							"name": "Publikováno a viditelné pro veřejnost"
+						"visibility": {
+							"label": "Viditelnost",
+							"options": {
+								"team": {
+									"label": "Pouze tým",
+									"description": "Tuto stránku stavu mohou zobrazit pouze členové vašeho týmu."
+								},
+								"users": {
+									"label": "Vybraní uživatelé",
+									"description": "Tuto stránku stavu mohou zobrazit pouze uživatelé, které vyberete."
+								},
+								"public": {
+									"label": "Veřejná",
+									"description": "Tuto stránku stavu může zobrazit kdokoli s odkazem."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Povolení uživatelé",
+							"placeholder": "Hledat a vybrat uživatele...",
+							"description": "Vyberte, kteří členové týmu mohou tuto stránku stavu zobrazit.",
+							"loading": "Načítání uživatelů...",
+							"error": "Nepodařilo se načíst uživatele.",
+							"empty": "Nejsou k dispozici žádní členové týmu.",
+							"inactive": "Neaktivní"
 						}
 					}
 				},

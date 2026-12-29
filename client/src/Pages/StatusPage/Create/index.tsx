@@ -23,15 +23,17 @@ import type { Monitor } from "@/Types/Monitor";
 import { SelectableMonitorTypes } from "@/Types/Monitor";
 import type { Tag } from "@/Types/Tag";
 import type { MonitorDisplayType, StatusPageResponse } from "@/Types/StatusPage";
-import { getMonitorTypeLabel } from "@/Types/StatusPage";
+import { getMonitorTypeLabel, STATUS_PAGE_VISIBILITIES } from "@/Types/StatusPage";
+import type { User } from "@/Types/User";
 import { timezoneOptions } from "@/Utils/timezoneOptions";
 import { useNavigate, useParams } from "react-router-dom";
 import { mutate } from "swr";
 import { HeaderConfigStatusControls } from "./Components/HeaderConfigStatusControls";
 import { ThemePicker } from "./Components/ThemePicker";
-import { FormSwitchField } from "@/Components/inputs/forms/FormSwitchField";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 import { FormMultiSelectField } from "@/Components/inputs/forms/FormMultiSelectField";
+import { FormSelectField } from "@/Components/inputs/forms/FormSelectField";
+import { typographyLevels } from "@/Utils/Theme/Palette";
 import { MonitorSelectedRow } from "@/Components/monitors/MonitorSelectedRow";
 import { FormAutocompleteField } from "@/Components/inputs/forms/FormAutoCompleteField";
 import { FormCheckboxField } from "@/Components/inputs/forms/FormCheckboxField";
@@ -96,6 +98,25 @@ const CreateStatusPage = () => {
 	const monitors = useMemo(() => monitorsResponse ?? [], [monitorsResponse]);
 	const { data: tagsResponse } = useGet<Tag[]>("/tags/team");
 	const tags = useMemo(() => tagsResponse ?? [], [tagsResponse]);
+	const {
+		data: usersResponse,
+		isLoading: isLoadingUsers,
+		error: usersError,
+	} = useGet<User[]>("/auth/users");
+	const users = useMemo(() => usersResponse ?? [], [usersResponse]);
+	const userOptions = useMemo(
+		() =>
+			users.map((user) => {
+				const fullName = `${user.firstName} ${user.lastName}`.trim();
+				return {
+					id: user.id,
+					name: fullName || user.email,
+					email: user.email,
+					isActive: user.isActive,
+				};
+			}),
+		[users]
+	);
 
 	const { post, loading: isSubmittingPost } = usePost();
 	const { put, loading: isSubmittingPut } = usePut();
@@ -116,6 +137,18 @@ const CreateStatusPage = () => {
 	});
 
 	const { reset, handleSubmit, trigger } = form;
+
+	const watchedVisibility = form.watch("visibility");
+	const visibilityOptions = useMemo(
+		() =>
+			STATUS_PAGE_VISIBILITIES.map((visibility) => ({
+				value: visibility,
+				label: t(
+					`pages.statusPages.form.access.option.visibility.options.${visibility}.label`
+				),
+			})),
+		[t]
+	);
 
 	// Reset form when defaults change (from fetched data)
 	useEffect(() => {
@@ -176,7 +209,12 @@ const CreateStatusPage = () => {
 
 	const onSubmit = async (data: StatusPageFormData) => {
 		const fd = new FormData();
-		fd.append("isPublished", String(data.isPublished));
+		fd.append("visibility", data.visibility);
+		if (data.visibility === "users") {
+			data.allowedUserIds.forEach((userId) => {
+				fd.append("allowedUserIds[]", userId);
+			});
+		}
 		if (data.companyName) fd.append("companyName", data.companyName);
 		if (data.url) fd.append("url", data.url);
 		if (data.customDomain !== undefined && data.customDomain !== null) {
@@ -251,10 +289,101 @@ const CreateStatusPage = () => {
 						title={t("pages.statusPages.form.access.title")}
 						subtitle={t("pages.statusPages.form.access.description")}
 						rightContent={
-							<FormSwitchField
-								name="isPublished"
-								label={t("pages.statusPages.form.access.option.published.name")}
-							/>
+							<Stack spacing={theme.spacing(LAYOUT.MD)}>
+								<FormSelectField
+									name="visibility"
+									fieldLabel={t("pages.statusPages.form.access.option.visibility.label")}
+									placeholder={t(
+										"pages.statusPages.form.access.option.visibility.placeholder"
+									)}
+									options={visibilityOptions}
+									helperText={t(
+										`pages.statusPages.form.access.option.visibility.options.${watchedVisibility}.description`
+									)}
+								/>
+								{watchedVisibility === "users" &&
+									(isLoadingUsers ? (
+										<Typography color={theme.palette.text.secondary}>
+											{t("pages.statusPages.form.access.option.allowedUsers.loading")}
+										</Typography>
+									) : usersError ? (
+										<Typography color={theme.palette.error.main}>
+											{t("pages.statusPages.form.access.option.allowedUsers.error")}
+										</Typography>
+									) : userOptions.length === 0 ? (
+										<Typography color={theme.palette.text.secondary}>
+											{t("pages.statusPages.form.access.option.allowedUsers.empty")}
+										</Typography>
+									) : (
+										<FormMultiSelectField
+											name="allowedUserIds"
+											fieldLabel={t(
+												"pages.statusPages.form.access.option.allowedUsers.label"
+											)}
+											placeholder={t(
+												"pages.statusPages.form.access.option.allowedUsers.placeholder"
+											)}
+											description={t(
+												"pages.statusPages.form.access.option.allowedUsers.description"
+											)}
+											options={userOptions}
+											renderOptionContent={(user) => (
+												<Stack
+													direction="row"
+													alignItems="center"
+													gap={theme.spacing(LAYOUT.XS)}
+													flexWrap="wrap"
+												>
+													<Typography>{user.name}</Typography>
+													{user.name !== user.email && (
+														<Typography
+															color={theme.palette.text.secondary}
+															fontSize={typographyLevels.sm}
+														>
+															{user.email}
+														</Typography>
+													)}
+													{!user.isActive && (
+														<ColoredLabel
+															text={t(
+																"pages.statusPages.form.access.option.allowedUsers.inactive"
+															)}
+															color={theme.palette.text.secondary}
+														/>
+													)}
+												</Stack>
+											)}
+											renderRow={(user) => (
+												<Stack
+													direction="row"
+													alignItems="center"
+													gap={theme.spacing(LAYOUT.XS)}
+													flexGrow={1}
+													minWidth={0}
+												>
+													<Typography noWrap>{user.name}</Typography>
+													{user.name !== user.email && (
+														<Typography
+															noWrap
+															color={theme.palette.text.secondary}
+															fontSize={typographyLevels.sm}
+														>
+															{user.email}
+														</Typography>
+													)}
+													{!user.isActive && (
+														<ColoredLabel
+															text={t(
+																"pages.statusPages.form.access.option.allowedUsers.inactive"
+															)}
+															color={theme.palette.text.secondary}
+														/>
+													)}
+												</Stack>
+											)}
+										/>
+									))}
+							</Stack>
 						}
 					/>
 				)}

@@ -2333,8 +2333,11 @@
 					"name": "ステータスページ名",
 					"url": "公開URL"
 				},
-				"published": "公開済み",
-				"unpublished": "未公開"
+				"visibility": {
+					"team": "チームのみ",
+					"users": "選択したユーザー",
+					"public": "公開"
+				}
 			},
 			"title": "ステータスページ",
 			"details": {
@@ -2350,10 +2353,33 @@
 			"form": {
 				"access": {
 					"title": "アクセス",
-					"description": "ステータスページの準備ができたら、公開済みとしてマークできます。",
+					"description": "このステータスページを閲覧できるユーザーを選択します。",
 					"option": {
-						"published": {
-							"name": "公開済みで一般に表示"
+						"visibility": {
+							"label": "公開範囲",
+							"options": {
+								"team": {
+									"label": "チームのみ",
+									"description": "チームのメンバーのみがこのステータスページを閲覧できます。"
+								},
+								"users": {
+									"label": "選択したユーザー",
+									"description": "選択したユーザーのみがこのステータスページを閲覧できます。"
+								},
+								"public": {
+									"label": "公開",
+									"description": "リンクを知っている人は誰でもこのステータスページを閲覧できます。"
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "許可されたユーザー",
+							"placeholder": "ユーザーを検索して選択...",
+							"description": "このステータスページを閲覧できるチームメンバーを選択します。",
+							"loading": "ユーザーを読み込み中...",
+							"error": "ユーザーの読み込みに失敗しました。",
+							"empty": "利用可能なチームメンバーがいません。",
+							"inactive": "無効"
 						}
 					}
 				},

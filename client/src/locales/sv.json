@@ -2396,8 +2396,11 @@
 					"name": "Statussidans namn",
 					"url": "Offentlig URL"
 				},
-				"published": "Publicerad",
-				"unpublished": "Avpublicerad"
+				"visibility": {
+					"team": "Endast teamet",
+					"users": "Valda användare",
+					"public": "Offentlig"
+				}
 			},
 			"title": "Statussidor",
 			"details": {
@@ -2420,10 +2423,33 @@
 			"form": {
 				"access": {
 					"title": "Åtkomst",
-					"description": "När din statussida är klar kan du markera den som publicerad.",
+					"description": "Välj vem som kan se den här statussidan.",
 					"option": {
-						"published": {
-							"name": "Publicerad och synlig för allmänheten"
+						"visibility": {
+							"label": "Synlighet",
+							"options": {
+								"team": {
+									"label": "Endast teamet",
+									"description": "Endast medlemmar i ditt team kan se den här statussidan."
+								},
+								"users": {
+									"label": "Valda användare",
+									"description": "Endast användare du väljer kan se den här statussidan."
+								},
+								"public": {
+									"label": "Offentlig",
+									"description": "Alla med länken kan se den här statussidan."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Tillåtna användare",
+							"placeholder": "Sök och välj användare...",
+							"description": "Välj vilka teammedlemmar som kan se den här statussidan.",
+							"loading": "Läser in användare...",
+							"error": "Det gick inte att läsa in användare.",
+							"empty": "Inga teammedlemmar tillgängliga.",
+							"inactive": "Inaktiv"
 						}
 					}
 				},

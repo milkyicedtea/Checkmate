@@ -2333,8 +2333,11 @@
 					"name": "Tên trang trạng thái",
 					"url": "URL công khai"
 				},
-				"published": "Đã xuất bản",
-				"unpublished": "Chưa xuất bản"
+				"visibility": {
+					"team": "Chỉ nhóm",
+					"users": "Người dùng được chọn",
+					"public": "Công khai"
+				}
 			},
 			"title": "Trang trạng thái",
 			"details": {
@@ -2350,10 +2353,33 @@
 			"form": {
 				"access": {
 					"title": "Truy cập",
-					"description": "Nếu trang trạng thái đã sẵn sàng, bạn có thể đánh dấu là đã xuất bản.",
+					"description": "Chọn ai có thể xem trang trạng thái này.",
 					"option": {
-						"published": {
-							"name": "Đã xuất bản và hiển thị công khai"
+						"visibility": {
+							"label": "Chế độ hiển thị",
+							"options": {
+								"team": {
+									"label": "Chỉ nhóm",
+									"description": "Chỉ thành viên trong nhóm của bạn có thể xem trang trạng thái này."
+								},
+								"users": {
+									"label": "Người dùng được chọn",
+									"description": "Chỉ những người dùng bạn chọn mới có thể xem trang trạng thái này."
+								},
+								"public": {
+									"label": "Công khai",
+									"description": "Bất kỳ ai có liên kết đều có thể xem trang trạng thái này."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Người dùng được phép",
+							"placeholder": "Tìm kiếm và chọn người dùng...",
+							"description": "Chọn thành viên nhóm có thể xem trang trạng thái này.",
+							"loading": "Đang tải người dùng...",
+							"error": "Không thể tải người dùng.",
+							"empty": "Không có thành viên nhóm khả dụng.",
+							"inactive": "Không hoạt động"
 						}
 					}
 				},

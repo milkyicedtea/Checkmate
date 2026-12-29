@@ -2335,8 +2335,11 @@
 					"name": "Durum sayfası adı",
 					"url": "Herkese açık URL"
 				},
-				"published": "Yayında",
-				"unpublished": "Yayında değil"
+				"visibility": {
+					"team": "Yalnızca ekip",
+					"users": "Seçili kullanıcılar",
+					"public": "Herkese açık"
+				}
 			},
 			"title": "Durum sayfaları",
 			"details": {
@@ -2352,10 +2355,33 @@
 			"form": {
 				"access": {
 					"title": "Erişim",
-					"description": "Durum sayfanız hazırsa yayında olarak işaretleyebilirsiniz.",
+					"description": "Bu durum sayfasını kimlerin görüntüleyebileceğini seçin.",
 					"option": {
-						"published": {
-							"name": "Yayında ve herkese açık"
+						"visibility": {
+							"label": "Görünürlük",
+							"options": {
+								"team": {
+									"label": "Yalnızca ekip",
+									"description": "Bu durum sayfasını yalnızca ekibinizin üyeleri görüntüleyebilir."
+								},
+								"users": {
+									"label": "Seçili kullanıcılar",
+									"description": "Bu durum sayfasını yalnızca seçtiğiniz kullanıcılar görüntüleyebilir."
+								},
+								"public": {
+									"label": "Herkese açık",
+									"description": "Bağlantıya sahip herkes bu durum sayfasını görüntüleyebilir."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "İzin verilen kullanıcılar",
+							"placeholder": "Kullanıcı ara ve seç...",
+							"description": "Bu durum sayfasını görüntüleyebilecek ekip üyelerini seçin.",
+							"loading": "Kullanıcılar yükleniyor...",
+							"error": "Kullanıcılar yüklenemedi.",
+							"empty": "Kullanılabilir ekip üyesi yok.",
+							"inactive": "Etkin değil"
 						}
 					}
 				},

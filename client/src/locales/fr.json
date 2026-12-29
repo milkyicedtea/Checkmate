@@ -2336,8 +2336,11 @@
 					"name": "Nom de la page de statut",
 					"url": "URL publique"
 				},
-				"published": "Publiée",
-				"unpublished": "Non publiée"
+				"visibility": {
+					"team": "Équipe uniquement",
+					"users": "Utilisateurs sélectionnés",
+					"public": "Publique"
+				}
 			},
 			"title": "Pages de statut",
 			"details": {
@@ -2353,10 +2356,33 @@
 			"form": {
 				"access": {
 					"title": "Accès",
-					"description": "Si votre page de statut est prête, vous pouvez la marquer comme publiée.",
+					"description": "Choisissez qui peut voir cette page de statut.",
 					"option": {
-						"published": {
-							"name": "Publiée et visible par le public"
+						"visibility": {
+							"label": "Visibilité",
+							"options": {
+								"team": {
+									"label": "Équipe uniquement",
+									"description": "Seuls les membres de votre équipe peuvent voir cette page de statut."
+								},
+								"users": {
+									"label": "Utilisateurs sélectionnés",
+									"description": "Seuls les utilisateurs que vous choisissez peuvent voir cette page de statut."
+								},
+								"public": {
+									"label": "Publique",
+									"description": "Toute personne disposant du lien peut voir cette page de statut."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Utilisateurs autorisés",
+							"placeholder": "Rechercher et sélectionner des utilisateurs...",
+							"description": "Choisissez les membres de l'équipe qui peuvent voir cette page de statut.",
+							"loading": "Chargement des utilisateurs...",
+							"error": "Échec du chargement des utilisateurs.",
+							"empty": "Aucun membre de l'équipe disponible.",
+							"inactive": "Inactif"
 						}
 					}
 				},

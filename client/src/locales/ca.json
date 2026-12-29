@@ -2336,8 +2336,11 @@
 					"name": "Nom de la pàgina d'estat",
 					"url": "URL pública"
 				},
-				"published": "Publicada",
-				"unpublished": "No publicada"
+				"visibility": {
+					"team": "Només l'equip",
+					"users": "Usuaris seleccionats",
+					"public": "Pública"
+				}
 			},
 			"title": "Pàgines d'estat",
 			"details": {
@@ -2360,10 +2363,33 @@
 			"form": {
 				"access": {
 					"title": "Accés",
-					"description": "Si la teva pàgina d'estat és llesta, pots marcar-la com a publicada.",
+					"description": "Tria qui pot veure aquesta pàgina d'estat.",
 					"option": {
-						"published": {
-							"name": "Publicada i visible al públic"
+						"visibility": {
+							"label": "Visibilitat",
+							"options": {
+								"team": {
+									"label": "Només l'equip",
+									"description": "Només els membres del teu equip poden veure aquesta pàgina d'estat."
+								},
+								"users": {
+									"label": "Usuaris seleccionats",
+									"description": "Només els usuaris que triïs poden veure aquesta pàgina d'estat."
+								},
+								"public": {
+									"label": "Pública",
+									"description": "Qualsevol persona amb l'enllaç pot veure aquesta pàgina d'estat."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Usuaris permesos",
+							"placeholder": "Cerca i selecciona usuaris...",
+							"description": "Tria quins membres de l'equip poden veure aquesta pàgina d'estat.",
+							"loading": "Carregant usuaris...",
+							"error": "No s'han pogut carregar els usuaris.",
+							"empty": "No hi ha cap membre de l'equip disponible.",
+							"inactive": "Inactiu"
 						}
 					}
 				},

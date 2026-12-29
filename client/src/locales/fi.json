@@ -2335,8 +2335,11 @@
 					"name": "Tilasivun nimi",
 					"url": "Julkinen URL"
 				},
-				"published": "Julkaistu",
-				"unpublished": "Julkaisematon"
+				"visibility": {
+					"team": "Vain tiimi",
+					"users": "Valitut käyttäjät",
+					"public": "Julkinen"
+				}
 			},
 			"title": "Tilasivut",
 			"details": {
@@ -2352,10 +2355,33 @@
 			"form": {
 				"access": {
 					"title": "Käyttöoikeus",
-					"description": "Jos tilasivusi on valmis, voit merkitä sen julkaistuksi.",
+					"description": "Valitse, ketkä voivat nähdä tämän tilasivun.",
 					"option": {
-						"published": {
-							"name": "Julkaistu ja julkisesti näkyvissä"
+						"visibility": {
+							"label": "Näkyvyys",
+							"options": {
+								"team": {
+									"label": "Vain tiimi",
+									"description": "Vain tiimisi jäsenet voivat nähdä tämän tilasivun."
+								},
+								"users": {
+									"label": "Valitut käyttäjät",
+									"description": "Vain valitsemasi käyttäjät voivat nähdä tämän tilasivun."
+								},
+								"public": {
+									"label": "Julkinen",
+									"description": "Kuka tahansa linkin saanut voi nähdä tämän tilasivun."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Sallitut käyttäjät",
+							"placeholder": "Hae ja valitse käyttäjiä...",
+							"description": "Valitse, ketkä tiimin jäsenet voivat nähdä tämän tilasivun.",
+							"loading": "Ladataan käyttäjiä...",
+							"error": "Käyttäjien lataus epäonnistui.",
+							"empty": "Tiimin jäseniä ei ole saatavilla.",
+							"inactive": "Ei aktiivinen"
 						}
 					}
 				},
