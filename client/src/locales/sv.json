@@ -2411,6 +2411,15 @@
 				"notFound": {
 					"title": "Statussidan hittades inte",
 					"description": "Den här sidan finns inte eller är inte publicerad."
+				},
+				"signInRequired": {
+					"title": "Inloggning krävs",
+					"description": "Den här statussidan kräver att du loggar in för att visa den.",
+					"action": "Logga in"
+				},
+				"accessDenied": {
+					"title": "Åtkomst nekad",
+					"description": "Du har inte behörighet att visa den här statussidan."
 				}
 			},
 			"footer": {

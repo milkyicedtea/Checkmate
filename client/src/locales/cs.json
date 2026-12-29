@@ -2356,6 +2356,15 @@
 				"notFound": {
 					"title": "Stavová stránka nenalezena",
 					"description": "Tato stránka neexistuje nebo není zveřejněna."
+				},
+				"signInRequired": {
+					"title": "Je vyžadováno přihlášení",
+					"description": "Pro zobrazení této stavové stránky se musíte přihlásit.",
+					"action": "Přihlásit se"
+				},
+				"accessDenied": {
+					"title": "Přístup zamítnut",
+					"description": "K zobrazení této stavové stránky nemáte oprávnění."
 				}
 			},
 			"form": {

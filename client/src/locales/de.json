@@ -2350,6 +2350,15 @@
 				"notFound": {
 					"title": "Statusseite nicht gefunden",
 					"description": "Diese Seite existiert nicht oder ist nicht veröffentlicht."
+				},
+				"signInRequired": {
+					"title": "Anmeldung erforderlich",
+					"description": "Für diese Statusseite ist eine Anmeldung erforderlich.",
+					"action": "Anmelden"
+				},
+				"accessDenied": {
+					"title": "Zugriff verweigert",
+					"description": "Sie haben keine Berechtigung, diese Statusseite anzuzeigen."
 				}
 			},
 			"form": {

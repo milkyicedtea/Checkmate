@@ -2350,6 +2350,15 @@
 				"notFound": {
 					"title": "Durum sayfası bulunamadı",
 					"description": "Bu sayfa mevcut değil veya yayınlanmamış."
+				},
+				"signInRequired": {
+					"title": "Giriş gerekli",
+					"description": "Bu durum sayfasını görüntülemek için giriş yapmanız gerekir.",
+					"action": "Giriş yap"
+				},
+				"accessDenied": {
+					"title": "Erişim reddedildi",
+					"description": "Bu durum sayfasını görüntüleme izniniz yok."
 				}
 			},
 			"form": {

@@ -2348,6 +2348,15 @@
 				"notFound": {
 					"title": "ステータスページが見つかりません",
 					"description": "このページは存在しないか、公開されていません。"
+				},
+				"signInRequired": {
+					"title": "サインインが必要です",
+					"description": "このステータスページを表示するにはサインインが必要です。",
+					"action": "サインイン"
+				},
+				"accessDenied": {
+					"title": "アクセスが拒否されました",
+					"description": "このステータスページを表示する権限がありません。"
 				}
 			},
 			"form": {

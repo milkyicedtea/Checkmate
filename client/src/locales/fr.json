@@ -2351,6 +2351,15 @@
 				"notFound": {
 					"title": "Page d'état introuvable",
 					"description": "Cette page n'existe pas ou n'est pas publiée."
+				},
+				"signInRequired": {
+					"title": "Connexion requise",
+					"description": "Cette page d'état nécessite une connexion pour être consultée.",
+					"action": "Se connecter"
+				},
+				"accessDenied": {
+					"title": "Accès refusé",
+					"description": "Vous n'avez pas la permission de consulter cette page d'état."
 				}
 			},
 			"form": {

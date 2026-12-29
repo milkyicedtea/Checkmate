@@ -2351,6 +2351,15 @@
 				"notFound": {
 					"title": "Pagina di stato non trovata",
 					"description": "Questa pagina non esiste o non è pubblicata."
+				},
+				"signInRequired": {
+					"title": "Accesso richiesto",
+					"description": "Questa pagina di stato richiede l'accesso per essere visualizzata.",
+					"action": "Accedi"
+				},
+				"accessDenied": {
+					"title": "Accesso negato",
+					"description": "Non hai il permesso di visualizzare questa pagina di stato."
 				}
 			},
 			"footer": {

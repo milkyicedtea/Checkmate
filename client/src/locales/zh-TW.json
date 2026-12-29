@@ -2348,6 +2348,15 @@
 				"notFound": {
 					"title": "找不到狀態頁面",
 					"description": "此頁面不存在或尚未發布。"
+				},
+				"signInRequired": {
+					"title": "需要登入",
+					"description": "此狀態頁面需要登入後才能檢視。",
+					"action": "登入"
+				},
+				"accessDenied": {
+					"title": "存取被拒",
+					"description": "您沒有權限檢視此狀態頁面。"
 				}
 			},
 			"form": {

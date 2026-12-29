@@ -2351,6 +2351,15 @@
 				"notFound": {
 					"title": "No s'ha trobat la pàgina d'estat",
 					"description": "Aquesta pàgina no existeix o no està publicada."
+				},
+				"signInRequired": {
+					"title": "Cal iniciar sessió",
+					"description": "Aquesta pàgina d'estat requereix que inicieu sessió per veure-la.",
+					"action": "Inicia la sessió"
+				},
+				"accessDenied": {
+					"title": "Accés denegat",
+					"description": "No teniu permís per veure aquesta pàgina d'estat."
 				}
 			},
 			"footer": {

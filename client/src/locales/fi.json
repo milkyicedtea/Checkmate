@@ -2350,6 +2350,15 @@
 				"notFound": {
 					"title": "Tilasivua ei löytynyt",
 					"description": "Tätä sivua ei ole olemassa tai sitä ei ole julkaistu."
+				},
+				"signInRequired": {
+					"title": "Kirjautuminen vaaditaan",
+					"description": "Tämän tilasivun katsominen edellyttää kirjautumista.",
+					"action": "Kirjaudu sisään"
+				},
+				"accessDenied": {
+					"title": "Pääsy evätty",
+					"description": "Sinulla ei ole oikeutta katsella tätä tilasivua."
 				}
 			},
 			"form": {

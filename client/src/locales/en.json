@@ -2419,6 +2419,15 @@
 				"notFound": {
 					"title": "Status page not found",
 					"description": "This page does not exist or is not published."
+				},
+				"signInRequired": {
+					"title": "Sign in required",
+					"description": "This status page requires you to sign in to view it.",
+					"action": "Sign in"
+				},
+				"accessDenied": {
+					"title": "Access denied",
+					"description": "You don't have permission to view this status page."
 				}
 			},
 			"footer": {

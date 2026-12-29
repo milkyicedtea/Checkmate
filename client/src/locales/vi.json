@@ -2348,6 +2348,15 @@
 				"notFound": {
 					"title": "Không tìm thấy trang trạng thái",
 					"description": "Trang này không tồn tại hoặc chưa được xuất bản."
+				},
+				"signInRequired": {
+					"title": "Cần đăng nhập",
+					"description": "Trang trạng thái này yêu cầu đăng nhập để xem.",
+					"action": "Đăng nhập"
+				},
+				"accessDenied": {
+					"title": "Truy cập bị từ chối",
+					"description": "Bạn không có quyền xem trang trạng thái này."
 				}
 			},
 			"form": {

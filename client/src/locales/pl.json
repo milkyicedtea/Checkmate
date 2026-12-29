@@ -2152,6 +2152,15 @@
 				"notFound": {
 					"title": "Nie znaleziono strony statusu",
 					"description": "Ta strona nie istnieje lub nie jest opublikowana."
+				},
+				"signInRequired": {
+					"title": "Wymagane zalogowanie",
+					"description": "Aby wyświetlić tę stronę statusu, musisz się zalogować.",
+					"action": "Zaloguj się"
+				},
+				"accessDenied": {
+					"title": "Odmowa dostępu",
+					"description": "Nie masz uprawnień do wyświetlenia tej strony statusu."
 				}
 			},
 			"editorial": {
