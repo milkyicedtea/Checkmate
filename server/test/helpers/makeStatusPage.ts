@@ -9,6 +9,8 @@ export const makeStatusPage = (overrides?: Partial<StatusPage>): StatusPage =>
 		companyName: "Test Co",
 		timezone: "UTC",
 		monitors: ["mon-1"],
+		visibility: "public",
+		allowedUserIds: [],
 		createdAt: "2026-01-01T00:00:00Z",
 		updatedAt: "2026-01-01T00:00:00Z",
 		...overrides,

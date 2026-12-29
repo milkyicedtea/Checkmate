@@ -11,10 +11,10 @@ export const createVerifyStatusPageAccess = (statusPagesRepository: IStatusPages
 				throw new AppError(middlewareErrors.invalidRequest, { service: SERVICE_NAME });
 			}
 			const statusPage = await statusPagesRepository.findByUrl(url);
-			if (statusPage.isPublished) {
-				next(); // Published — no auth needed
+			if (statusPage.visibility === "public") {
+				next(); // Public — no auth needed
 			} else {
-				verifyJWT(req, res, next); // Unpublished — require JWT
+				verifyJWT(req, res, next); // Team or users — require JWT
 			}
 		} catch (error) {
 			next(error);

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dailyCheckBucketSchema } from "@/domain/checks/check.schema.js";
 import { monitorResponseSchema } from "@/domain/monitors/monitor.schema.js";
-import { StatusPageDayRanges, StatusPageThemeModes, StatusPageThemes, StatusPageTypes } from "./status-page.type.js";
+import { StatusPageDayRanges, StatusPageThemeModes, StatusPageThemes, StatusPageTypes, StatusPageVisibility } from "./status-page.type.js";
 
 export const statusPageLogoSchema = z.object({
 	data: z.string(),
@@ -23,7 +23,8 @@ export const statusPageSchema = z
 		subMonitors: z.array(z.string()),
 		originalMonitors: z.array(z.string()),
 		logo: statusPageLogoSchema.optional(),
-		isPublished: z.boolean(),
+		visibility: z.enum(StatusPageVisibility),
+		allowedUserIds: z.array(z.string()),
 		showCharts: z.boolean(),
 		showUptimePercentage: z.boolean(),
 		showAdminLoginLink: z.boolean(),
@@ -59,7 +60,7 @@ const publicStatusPagePayloadExample = {
 		monitors: ["65f1c2a4d8b9e0123456789a"],
 		subMonitors: [],
 		originalMonitors: [],
-		isPublished: true,
+		visibility: "public",
 		showCharts: true,
 		showUptimePercentage: true,
 		showAdminLoginLink: false,
@@ -88,11 +89,13 @@ const publicStatusPagePayloadExample = {
 	],
 };
 
+export const publicStatusPageSchema = statusPageSchema.omit({ allowedUserIds: true });
+
 // range and checkTTLDays are present only when range !== "latest"; bucketTimezone is always
 // present so public pages can render check times in the page's configured timezone.
 export const publicStatusPagePayloadSchema = z
 	.object({
-		statusPage: statusPageSchema,
+		statusPage: publicStatusPageSchema,
 		monitors: z.array(publicStatusPageMonitorSchema),
 		range: z.enum(StatusPageDayRanges).optional(),
 		bucketTimezone: z.string().optional(),

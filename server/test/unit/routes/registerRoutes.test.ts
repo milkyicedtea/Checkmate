@@ -135,7 +135,7 @@ describe("registerRoutes", () => {
 		const [publicPage] = routesOf();
 		expect(responsesOf(publicPage)).toEqual(["200", "400", "401", "403", "404", "429", "500"]);
 		expect(publicPage.responses["404"]).toEqual(errorJson("Status page not found"));
-		expect(publicPage.responses["403"]).toEqual(errorJson("Status page is unpublished and the caller is not on its team"));
+		expect(publicPage.responses["403"]).toEqual(errorJson("Status page is not public and the caller is not allowed to view it"));
 	});
 
 	it("documents the response as a data envelope when set and a no-data envelope when absent", () => {

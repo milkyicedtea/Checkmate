@@ -5,6 +5,7 @@ import type { ISettingsService } from "../../../src/domain/app-settings/app-sett
 import type { IMonitorsRepository } from "../../../src/domain/monitors/monitor.repository.interface.ts";
 import type { IChecksRepository } from "../../../src/domain/checks/check.repository.interface.ts";
 import type { IIncidentsRepository } from "../../../src/domain/incidents/incident.repository.interface.ts";
+import type { IUsersRepository } from "../../../src/domain/users/user.repository.interface.ts";
 import type { CheckSnapshot } from "../../../src/domain/checks/check.type.ts";
 import type { Monitor } from "../../../src/domain/monitors/monitor.type.ts";
 import type { StatusPage } from "../../../src/domain/status-pages/status-page.type.ts";
@@ -21,6 +22,8 @@ const makeStatusPage = (overrides?: Partial<StatusPage>): StatusPage =>
 		companyName: "Test Co",
 		timezone: "UTC",
 		monitors: ["mon-1"],
+		visibility: "public",
+		allowedUserIds: [],
 		theme: "modern",
 		themeMode: "dark",
 		createdAt: "2026-01-01T00:00:00Z",
@@ -92,14 +95,20 @@ const createIncidentsRepo = () =>
 		findByMonitorIdAndDate: jest.fn().mockResolvedValue([]),
 	}) as unknown as jest.Mocked<IIncidentsRepository>;
 
+const createUsersRepo = () =>
+	({
+		findIdsInTeam: jest.fn<IUsersRepository["findIdsInTeam"]>().mockImplementation(async (ids) => ids),
+	}) as unknown as jest.Mocked<IUsersRepository>;
+
 const createService = (themesEnabled = true, clientHost = "http://localhost:5173", showURL = false) => {
 	const repo = createRepo();
 	const settingsService = createSettingsService(themesEnabled, clientHost, showURL);
 	const monitorsRepo = createMonitorsRepo();
 	const checksRepo = createChecksRepo();
 	const incidentsRepo = createIncidentsRepo();
-	const service = new StatusPageService(repo, settingsService, monitorsRepo, checksRepo, incidentsRepo);
-	return { service, repo, settingsService, monitorsRepo, checksRepo, incidentsRepo };
+	const usersRepo = createUsersRepo();
+	const service = new StatusPageService(repo, settingsService, monitorsRepo, checksRepo, incidentsRepo, usersRepo);
+	return { service, repo, settingsService, monitorsRepo, checksRepo, incidentsRepo, usersRepo };
 };
 
 // ── Tests ────────────────────────────────────────────────────────────────────
@@ -114,8 +123,51 @@ describe("StatusPageService", () => {
 			const result = await service.createStatusPage("user-1", "team-1", file, data);
 
 			expect(monitorsRepo.countByIdsAndTeamId).toHaveBeenCalledWith(["mon-1"], "team-1");
-			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", file, data);
+			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", file, { ...data, visibility: "team", allowedUserIds: [] });
 			expect(result).toEqual(makeStatusPage());
+		});
+
+		it("defaults a new page to team visibility and clears allowed users", async () => {
+			const { service, repo } = createService(true);
+
+			await service.createStatusPage("user-1", "team-1", undefined, { allowedUserIds: ["user-2"] });
+
+			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, { visibility: "team", allowedUserIds: [] });
+		});
+
+		it("creates a users-restricted page with deduplicated same-team users", async () => {
+			const { service, repo, usersRepo } = createService(true);
+
+			await service.createStatusPage("user-1", "team-1", undefined, {
+				visibility: "users",
+				allowedUserIds: ["user-2", "user-2", "user-3"],
+			});
+
+			expect(usersRepo.findIdsInTeam).toHaveBeenCalledWith(["user-2", "user-3"], "team-1");
+			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, {
+				visibility: "users",
+				allowedUserIds: ["user-2", "user-3"],
+			});
+		});
+
+		it("rejects a users-restricted page without allowed users", async () => {
+			const { service, repo, usersRepo } = createService(true);
+
+			await expect(service.createStatusPage("user-1", "team-1", undefined, { visibility: "users", allowedUserIds: [] })).rejects.toMatchObject({
+				status: 400,
+			});
+			expect(usersRepo.findIdsInTeam).not.toHaveBeenCalled();
+			expect(repo.create).not.toHaveBeenCalled();
+		});
+
+		it("rejects allowed users that are not on the owning team", async () => {
+			const { service, repo, usersRepo } = createService(true);
+			usersRepo.findIdsInTeam.mockResolvedValue(["user-2"]);
+
+			await expect(
+				service.createStatusPage("user-1", "team-1", undefined, { visibility: "users", allowedUserIds: ["user-2", "user-3"] })
+			).rejects.toMatchObject({ status: 400 });
+			expect(repo.create).not.toHaveBeenCalled();
 		});
 
 		it("passes undefined image when not provided", async () => {
@@ -123,7 +175,7 @@ describe("StatusPageService", () => {
 
 			await service.createStatusPage("user-1", "team-1", undefined, {});
 
-			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, {});
+			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, { visibility: "team", allowedUserIds: [] });
 		});
 
 		it("rejects a monitor selection that the team cannot fully resolve", async () => {
@@ -140,7 +192,7 @@ describe("StatusPageService", () => {
 
 			const result = await service.createStatusPage("user-1", "team-1", undefined, data);
 
-			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, { companyName: "New Co" });
+			expect(repo.create).toHaveBeenCalledWith("user-1", "team-1", undefined, { companyName: "New Co", visibility: "team", allowedUserIds: [] });
 			expect(result.theme).toBe(DEFAULT_STATUS_PAGE_THEME);
 			expect(result.themeMode).toBe(DEFAULT_STATUS_PAGE_THEME_MODE);
 		});
@@ -269,6 +321,41 @@ describe("StatusPageService", () => {
 			expect(repo.updateById).toHaveBeenCalledWith("sp-1", "team-1", undefined, patch);
 		});
 
+		it("preserves the stored visibility and allowed users when visibility is omitted", async () => {
+			const { service, repo, usersRepo } = createService(true);
+			const patch = { companyName: "Updated Co", allowedUserIds: ["user-2"] };
+
+			await service.updateStatusPage("sp-1", "team-1", undefined, patch);
+
+			expect(usersRepo.findIdsInTeam).not.toHaveBeenCalled();
+			expect(repo.updateById).toHaveBeenCalledWith("sp-1", "team-1", undefined, { companyName: "Updated Co" });
+		});
+
+		it.each(["team", "public"] as const)("clears allowed users when visibility becomes %s", async (visibility) => {
+			const { service, repo, usersRepo } = createService(true);
+
+			await service.updateStatusPage("sp-1", "team-1", undefined, { visibility, allowedUserIds: ["user-2"] });
+
+			expect(usersRepo.findIdsInTeam).not.toHaveBeenCalled();
+			expect(repo.updateById).toHaveBeenCalledWith("sp-1", "team-1", undefined, { visibility, allowedUserIds: [] });
+		});
+
+		it("validates allowed users when visibility becomes users", async () => {
+			const { service, repo, usersRepo } = createService(true);
+
+			await service.updateStatusPage("sp-1", "team-1", undefined, { visibility: "users", allowedUserIds: ["user-2", "user-2"] });
+
+			expect(usersRepo.findIdsInTeam).toHaveBeenCalledWith(["user-2"], "team-1");
+			expect(repo.updateById).toHaveBeenCalledWith("sp-1", "team-1", undefined, { visibility: "users", allowedUserIds: ["user-2"] });
+		});
+
+		it("rejects setting users visibility without allowed users", async () => {
+			const { service, repo } = createService(true);
+
+			await expect(service.updateStatusPage("sp-1", "team-1", undefined, { visibility: "users" })).rejects.toMatchObject({ status: 400 });
+			expect(repo.updateById).not.toHaveBeenCalled();
+		});
+
 		it("strips theme fields from input and applies defaults to result when themes disabled", async () => {
 			const { service, repo } = createService(false);
 			const patch = { companyName: "Updated Co", theme: "modern" as const, themeMode: "dark" as const };
@@ -302,7 +389,7 @@ describe("StatusPageService", () => {
 			"selectedDisks",
 		] as const;
 
-		const publishedPage = () => makeStatusPage({ isPublished: true });
+		const publishedPage = () => makeStatusPage({ visibility: "public" });
 
 		it("never exposes secret or internal fields — even when showURL is ON (regression)", async () => {
 			const { service } = createService(true, "http://localhost:5173", true);
@@ -358,7 +445,7 @@ describe("StatusPageService", () => {
 		it("orders monitors to match the status page's monitor list", async () => {
 			const { service, monitorsRepo } = createService();
 			(monitorsRepo.findByIds as jest.Mock).mockResolvedValue([makeMonitor({ id: "mon-1" }), makeMonitor({ id: "mon-2" })]);
-			const page = makeStatusPage({ isPublished: true, monitors: ["mon-2", "mon-1"] });
+			const page = makeStatusPage({ visibility: "public", monitors: ["mon-2", "mon-1"] });
 
 			const { monitors } = await service.getPublicStatusPagePayload(page);
 
@@ -392,6 +479,15 @@ describe("StatusPageService", () => {
 			});
 		});
 
+		it("never includes allowedUserIds in the public payload", async () => {
+			const { service } = createService();
+			const page = makeStatusPage({ visibility: "users", allowedUserIds: ["user-2"] });
+
+			const payload = await service.getPublicStatusPagePayload(page);
+
+			expect(payload.statusPage).not.toHaveProperty("allowedUserIds");
+		});
+
 		describe("range", () => {
 			it("includes the page timezone but omits other range-mode fields and never queries buckets for the default (latest) range", async () => {
 				const { service, checksRepo, monitorsRepo } = createService();
@@ -411,7 +507,7 @@ describe("StatusPageService", () => {
 
 			it("returns the page's configured timezone for the latest range so tooltips are not rendered in UTC", async () => {
 				const { service } = createService();
-				const page = makeStatusPage({ isPublished: true, timezone: "Asia/Shanghai" });
+				const page = makeStatusPage({ visibility: "public", timezone: "Asia/Shanghai" });
 
 				const payload = await service.getPublicStatusPagePayload(page, "latest");
 
@@ -427,7 +523,7 @@ describe("StatusPageService", () => {
 					makeMonitor({ id: "mon-1", type: "hardware", recentChecks: [hardwareSnapshot] }),
 					makeMonitor({ id: "mon-2", recentChecks: [] }),
 				]);
-				const page = makeStatusPage({ isPublished: true, timezone: "America/Toronto", monitors: ["mon-1", "mon-2"] });
+				const page = makeStatusPage({ visibility: "public", timezone: "America/Toronto", monitors: ["mon-1", "mon-2"] });
 
 				const payload = await service.getPublicStatusPagePayload(page, "30d");
 
@@ -456,39 +552,121 @@ describe("StatusPageService", () => {
 	});
 
 	describe("getPublicStatusPageByUrl", () => {
-		it("rejects an unpublished page for a mismatched or absent requester team (403)", async () => {
-			const { service, repo } = createService();
-			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ isPublished: false, teamId: "team-A" }));
-
-			await expect(service.getPublicStatusPageByUrl("my-status-page", "team-B", "latest")).rejects.toMatchObject({ status: 403 });
-			await expect(service.getPublicStatusPageByUrl("my-status-page", undefined, "latest")).rejects.toMatchObject({ status: 403 });
+		const requester = (overrides: Record<string, unknown> = {}) => ({
+			id: "user-1",
+			teamId: "team-A",
+			role: ["user"],
+			...overrides,
 		});
 
-		it("serves an unpublished page to its own team", async () => {
+		it("serves a public page to an anonymous requester", async () => {
 			const { service, repo } = createService();
-			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ isPublished: false, teamId: "team-A" }));
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "public", teamId: "team-A" }));
 
-			const { monitors } = await service.getPublicStatusPageByUrl("my-status-page", "team-A", "latest");
+			const { monitors } = await service.getPublicStatusPageByUrl("my-status-page", undefined, "latest");
 
 			expect(monitors).toHaveLength(1);
 		});
 
-		it("does not bypass the unpublished-page 403 for a range request", async () => {
-			const { service, repo, checksRepo } = createService();
-			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ isPublished: false, teamId: "team-A" }));
+		it("requires authentication for a team page (401), and rejects another team (403)", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "team", teamId: "team-A" }));
 
-			await expect(service.getPublicStatusPageByUrl("my-status-page", undefined, "90d")).rejects.toMatchObject({ status: 403 });
+			await expect(service.getPublicStatusPageByUrl("my-status-page", undefined, "latest")).rejects.toMatchObject({ status: 401 });
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ teamId: "team-B" }), "latest")).rejects.toMatchObject({
+				status: 403,
+			});
+		});
+
+		it("serves a team page to its own team", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "team", teamId: "team-A" }));
+
+			const { monitors } = await service.getPublicStatusPageByUrl("my-status-page", requester(), "latest");
+
+			expect(monitors).toHaveLength(1);
+		});
+
+		it("serves a users page to a same-team allowed user and rejects other same-team users", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["user-2"] }));
+
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ id: "user-2" }), "latest")).resolves.toMatchObject({
+				statusPage: expect.objectContaining({ id: "sp-1" }),
+			});
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ id: "user-1" }), "latest")).rejects.toMatchObject({
+				status: 403,
+			});
+		});
+
+		it("rejects a users page for an allowed user on another team", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["user-2"] }));
+
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ id: "user-2", teamId: "team-B" }), "latest")).rejects.toMatchObject(
+				{
+					status: 403,
+				}
+			);
+		});
+
+		it.each(["admin", "superadmin"] as const)("lets an own-team %s preview a users page", async (role) => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["user-2"] }));
+
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ id: "admin-1", role: [role] }), "latest")).resolves.toMatchObject({
+				statusPage: expect.objectContaining({ id: "sp-1" }),
+			});
+		});
+
+		it("does not let an admin from another team preview a users page", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["user-2"] }));
+
+			await expect(
+				service.getPublicStatusPageByUrl("my-status-page", requester({ id: "admin-1", teamId: "team-B", role: ["admin"] }), "latest")
+			).rejects.toMatchObject({ status: 403 });
+		});
+
+		it("does not bypass the non-public 401 or 403 for a range request", async () => {
+			const { service, repo, checksRepo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "team", teamId: "team-A" }));
+
+			await expect(service.getPublicStatusPageByUrl("my-status-page", undefined, "90d")).rejects.toMatchObject({ status: 401 });
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ teamId: "team-B" }), "90d")).rejects.toMatchObject({
+				status: 403,
+			});
 			expect(checksRepo.getDailyStatusBuckets).not.toHaveBeenCalled();
 		});
 	});
 
 	describe("getPublicMonitorIncidents", () => {
-		const publishedPage = () => makeStatusPage({ isPublished: true, url: "my-status-page", monitors: ["mon-1"], teamId: "team-1" });
+		const publishedPage = () => makeStatusPage({ visibility: "public", url: "my-status-page", monitors: ["mon-1"], teamId: "team-1" });
+		const requester = (overrides: Record<string, unknown> = {}) => ({ id: "user-1", teamId: "team-1", role: ["user"], ...overrides });
 
-		it("rejects an unpublished page (403)", async () => {
+		it("requires authentication for a team page (401) and rejects another team (403)", async () => {
 			const { service, repo } = createService();
-			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ isPublished: false }));
-			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01")).rejects.toMatchObject({ status: 403 });
+			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "team", url: "my-status-page", teamId: "team-1" }));
+
+			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01")).rejects.toMatchObject({ status: 401 });
+			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester({ teamId: "team-2" }))).rejects.toMatchObject(
+				{ status: 403 }
+			);
+		});
+
+		it("serves incidents for a users page to allowed users and own-team admins only", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(
+				makeStatusPage({ visibility: "users", url: "my-status-page", monitors: ["mon-1"], teamId: "team-1", allowedUserIds: ["user-2"] })
+			);
+
+			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester({ id: "user-2" }))).resolves.toEqual([]);
+			await expect(
+				service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester({ id: "admin-1", role: ["admin"] }))
+			).resolves.toEqual([]);
+			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester({ id: "user-3" }))).rejects.toMatchObject({
+				status: 403,
+			});
 		});
 
 		it("rejects if monitor is not on the page (404)", async () => {
@@ -502,7 +680,7 @@ describe("StatusPageService", () => {
 			repo.findByUrl.mockResolvedValue(publishedPage());
 			monitorsRepo.countByIdsAndTeamId.mockResolvedValue(0);
 
-			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01")).rejects.toMatchObject({ status: 404 });
+			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester())).rejects.toMatchObject({ status: 404 });
 			expect(monitorsRepo.countByIdsAndTeamId).toHaveBeenCalledWith(["mon-1"], "team-1");
 			expect(incidentsRepo.findByMonitorIdAndDate).not.toHaveBeenCalled();
 		});

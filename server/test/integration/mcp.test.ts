@@ -182,14 +182,14 @@ const deleteStatusPage = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 const statusPageService = { getStatusPagesByTeamId, createStatusPage, updateStatusPage, deleteStatusPage };
 const MONITOR_OBJECT_ID = "6ada41dccb2d96785934ccac";
 const STATUS_PAGES = [
-	{ id: "s1", teamId: "team", companyName: "Acme", url: "acme", type: ["uptime"], monitors: [MONITOR_OBJECT_ID], isPublished: true },
+	{ id: "s1", teamId: "team", companyName: "Acme", url: "acme", type: ["uptime"], monitors: [MONITOR_OBJECT_ID], visibility: "public" },
 ];
 const STATUS_PAGE_BODY = {
 	type: "uptime",
 	companyName: "Acme",
 	url: "acme",
 	monitors: [MONITOR_OBJECT_ID],
-	isPublished: true,
+	visibility: "public",
 	showUptimePercentage: true,
 };
 const createTag = jest.fn<(...args: unknown[]) => Promise<unknown>>();
@@ -2335,13 +2335,13 @@ describe("MCP status page tools", () => {
 		expect(Object.keys(create?.properties ?? {})).toEqual(expect.arrayContaining(["companyName", "url", "monitors", "removeLogo"]));
 	});
 
-	it("requires the six fields the server needs to create a page, and id as well to edit one", async () => {
+	it("requires the fields the server needs to create a page, and id as well to edit one", async () => {
 		const key = await createKey(write);
 
 		const create = await inputSchemaOf(key, "create_status_page");
 		const edit = await inputSchemaOf(key, "edit_status_page");
 
-		const needed = ["type", "companyName", "url", "monitors", "isPublished", "showUptimePercentage"];
+		const needed = ["type", "companyName", "url", "monitors", "showUptimePercentage"];
 		expect(create?.required).toEqual(needed);
 		expect(edit?.required).toEqual(["id", ...needed]);
 	});
@@ -2358,7 +2358,7 @@ describe("MCP status page tools", () => {
 			stored?.createdBy.toString(),
 			teamId,
 			undefined,
-			expect.objectContaining({ companyName: "Acme", url: "acme", monitors: [MONITOR_OBJECT_ID], isPublished: true })
+			expect.objectContaining({ companyName: "Acme", url: "acme", monitors: [MONITOR_OBJECT_ID], visibility: "public" })
 		);
 	});
 
@@ -2379,9 +2379,8 @@ describe("MCP status page tools", () => {
 		["no monitors", { ...STATUS_PAGE_BODY, monitors: [] }],
 		["a monitor id that is not an id", { ...STATUS_PAGE_BODY, monitors: ["m1"] }],
 		["no companyName", { ...STATUS_PAGE_BODY, companyName: "" }],
-		["no isPublished", { type: "uptime", companyName: "Acme", url: "acme", monitors: [MONITOR_OBJECT_ID], showUptimePercentage: true }],
-		["no showUptimePercentage", { type: "uptime", companyName: "Acme", url: "acme", monitors: [MONITOR_OBJECT_ID], isPublished: true }],
-		["an isPublished that is not true or false", { ...STATUS_PAGE_BODY, isPublished: "yes" }],
+		["no showUptimePercentage", { type: "uptime", companyName: "Acme", url: "acme", monitors: [MONITOR_OBJECT_ID] }],
+		["an unknown visibility", { ...STATUS_PAGE_BODY, visibility: "secret" }],
 		["custom CSS that loads an external file", { ...STATUS_PAGE_BODY, customCSS: "@import url(https://example.com/x.css);" }],
 	])("rejects a create with %s without calling the service", async (_label, args) => {
 		const key = await createKey(write);
@@ -2392,13 +2391,13 @@ describe("MCP status page tools", () => {
 		expect(createStatusPage).not.toHaveBeenCalled();
 	});
 
-	it("accepts the two required booleans as text, as a form upload sends them", async () => {
+	it("accepts the required boolean as text, as a form upload sends it", async () => {
 		const key = await createKey(write);
 
-		await callTool(key, "create_status_page", { ...STATUS_PAGE_BODY, isPublished: "false", showUptimePercentage: "true" });
+		await callTool(key, "create_status_page", { ...STATUS_PAGE_BODY, showUptimePercentage: "true" });
 
 		const [, , , body] = createStatusPage.mock.calls[0] as [string, string, unknown, Record<string, unknown>];
-		expect(body).toMatchObject({ isPublished: false, showUptimePercentage: true });
+		expect(body).toMatchObject({ showUptimePercentage: true });
 	});
 
 	it("does not require a status page's optional booleans", async () => {

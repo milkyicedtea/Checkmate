@@ -30,7 +30,7 @@ export const statusPageRoutes: RouteTable<IStatusPageController> = {
 			mcp: {
 				name: "list_status_pages",
 				description:
-					"List the team's status pages with their settings: name, url, the monitors shown, and whether each is published. For the live state of the monitors on a page use get_monitor_statuses.",
+					"List the team's status pages with their settings: name, url, the monitors shown, and each page's visibility. For the live state of the monitors on a page use get_monitor_statuses.",
 			},
 		},
 		{
@@ -38,7 +38,7 @@ export const statusPageRoutes: RouteTable<IStatusPageController> = {
 			path: "/",
 			handler: "createStatusPage",
 			summary: "Create a status page, logo upload optional (admin/superadmin)",
-			errors: [statusPageErrors.customDomainIsHost, monitorErrors.notFound],
+			errors: [statusPageErrors.customDomainIsHost, statusPageErrors.usersRequired, statusPageErrors.invalidAllowedUsers, monitorErrors.notFound],
 			roles: ["admin", "superadmin"],
 			upload: "logo",
 			body: createStatusPageBodyValidation,
@@ -46,7 +46,7 @@ export const statusPageRoutes: RouteTable<IStatusPageController> = {
 			mcp: {
 				name: "create_status_page",
 				description:
-					"Create a status page. Send type, companyName, url, monitors, isPublished and showUptimePercentage. url is the last part of the page's address and takes letters, numbers, hyphens and underscores. monitors takes at least one monitor id from list_monitors. A logo cannot be set through this tool.",
+					"Create a status page. Send type, companyName, url, monitors and showUptimePercentage. url is the last part of the page's address and takes letters, numbers, hyphens and underscores. monitors takes at least one monitor id from list_monitors. visibility is team, users or public and defaults to team; users needs allowedUserIds from the team. A logo cannot be set through this tool.",
 			},
 		},
 		{
@@ -54,7 +54,13 @@ export const statusPageRoutes: RouteTable<IStatusPageController> = {
 			path: "/:id",
 			handler: "updateStatusPage",
 			summary: "Update a status page, logo upload optional (admin/superadmin)",
-			errors: [statusPageErrors.customDomainIsHost, statusPageErrors.notFound, monitorErrors.notFound],
+			errors: [
+				statusPageErrors.customDomainIsHost,
+				statusPageErrors.notFound,
+				statusPageErrors.usersRequired,
+				statusPageErrors.invalidAllowedUsers,
+				monitorErrors.notFound,
+			],
 			roles: ["admin", "superadmin"],
 			upload: "logo",
 			params: statusPageIdParamValidation,
@@ -63,14 +69,14 @@ export const statusPageRoutes: RouteTable<IStatusPageController> = {
 			mcp: {
 				name: "edit_status_page",
 				description:
-					"Change a status page. Needs its id from list_status_pages. type, companyName, url, monitors, isPublished and showUptimePercentage must be sent every time, changed or not, so read the page first and send them back. Other fields that are left out keep their values. Send removeLogo as the text true to remove the logo; a logo cannot be set through this tool.",
+					"Change a status page. Needs its id from list_status_pages. type, companyName, url, monitors and showUptimePercentage must be sent every time, changed or not, so read the page first and send them back. Other fields that are left out keep their values. visibility is team, users or public; set it to users only with allowedUserIds from the team. Send removeLogo as the text true to remove the logo; a logo cannot be set through this tool.",
 			},
 		},
 		{
 			method: "get",
 			path: "/resolve",
 			handler: "resolveStatusPageByDomain",
-			summary: "Resolve a published status page by custom domain",
+			summary: "Resolve a public status page by custom domain",
 			errors: [statusPageErrors.domainRequired, statusPageErrors.notFound],
 			auth: "none",
 			query: resolveStatusPageQueryValidation,
