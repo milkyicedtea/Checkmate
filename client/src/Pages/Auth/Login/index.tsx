@@ -14,6 +14,7 @@ import { setAuthState } from "@/Features/Auth/authSlice";
 import { usePost } from "@/Hooks/UseApi";
 import { useSetupState } from "@/Hooks/useSetupState";
 import { getSafeRedirect } from "@/Utils/safeRedirect";
+import { clearSwrCache } from "@/Utils/swrCache";
 import type { RootState } from "@/Types/state";
 
 const LoginPage = () => {
@@ -58,6 +59,7 @@ const LoginPage = () => {
 		const result = await post("/auth/login", data);
 
 		if (result?.success) {
+			clearSwrCache();
 			dispatch(setAuthState(result));
 			navigate(safeRedirect, { replace: true });
 		}

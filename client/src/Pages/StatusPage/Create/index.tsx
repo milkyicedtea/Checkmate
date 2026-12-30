@@ -100,13 +100,6 @@ const CreateStatusPage = () => {
 	const { data: adminStatusPages, isLoading: isLoadingAdminStatusPages } = useGet<
 		StatusPage[]
 	>(isCreate ? null : "/status-page/team");
-	const configuredStatusPage = useMemo(() => {
-		if (!statusPageData?.statusPage) return null;
-		const adminStatusPage = adminStatusPages?.find((page) => page.url === url);
-		return adminStatusPage
-			? { ...statusPageData.statusPage, ...adminStatusPage }
-			: statusPageData.statusPage;
-	}, [statusPageData, adminStatusPages, url]);
 
 	const { data: monitorsResponse } = useGet<Monitor[]>(monitorsUrl);
 	const monitors = useMemo(() => monitorsResponse ?? [], [monitorsResponse]);
@@ -131,6 +124,20 @@ const CreateStatusPage = () => {
 			}),
 		[users]
 	);
+	const userIds = useMemo(() => new Set(users.map((user) => user.id)), [users]);
+	const configuredStatusPage = useMemo(() => {
+		if (!statusPageData?.statusPage) return null;
+		const adminStatusPage = adminStatusPages?.find((page) => page.url === url);
+		const page = adminStatusPage
+			? { ...statusPageData.statusPage, ...adminStatusPage }
+			: statusPageData.statusPage;
+		if (!usersResponse) return page;
+		// Drop allowed users that no longer resolve in the user list (deleted or removed from the team).
+		return {
+			...page,
+			allowedUserIds: (page.allowedUserIds ?? []).filter((userId) => userIds.has(userId)),
+		};
+	}, [statusPageData, adminStatusPages, url, usersResponse, userIds]);
 
 	const { post, loading: isSubmittingPost } = usePost();
 	const { put, loading: isSubmittingPut } = usePut();
@@ -225,7 +232,10 @@ const CreateStatusPage = () => {
 		const fd = new FormData();
 		fd.append("visibility", data.visibility);
 		if (data.visibility === "users") {
-			data.allowedUserIds.forEach((userId) => {
+			const allowedUserIds = usersResponse
+				? data.allowedUserIds.filter((userId) => userIds.has(userId))
+				: data.allowedUserIds;
+			allowedUserIds.forEach((userId) => {
 				fd.append("allowedUserIds[]", userId);
 			});
 		}
@@ -282,7 +292,7 @@ const CreateStatusPage = () => {
 		}
 	};
 
-	if (!isCreate && (isLoadingStatusPage || isLoadingAdminStatusPages)) {
+	if (!isCreate && (isLoadingStatusPage || isLoadingAdminStatusPages || isLoadingUsers)) {
 		return <BasePage>Loading...</BasePage>;
 	}
 	return (

@@ -71,4 +71,21 @@ describe("createStatusPageCorsOrigin", () => {
 		expect(repo.findByCustomDomain).toHaveBeenCalledTimes(1);
 		expect(repo.findByCustomDomain).toHaveBeenCalledWith("unknown.example.com");
 	});
+
+	it("re-checks a cached custom domain after visibility changes and the cache expires", async () => {
+		jest.useFakeTimers();
+		jest.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+		try {
+			const originFn = createStatusPageCorsOrigin("https://checkmate.example.com", repo as IStatusPagesRepository);
+			await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe("https://status.example.com");
+
+			repo.findByCustomDomain.mockResolvedValue(makeStatusPage({ visibility: "team" }));
+			jest.advanceTimersByTime(5 * 60 * 1000 + 1);
+
+			await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe(false);
+			expect(repo.findByCustomDomain).toHaveBeenCalledTimes(2);
+		} finally {
+			jest.useRealTimers();
+		}
+	});
 });

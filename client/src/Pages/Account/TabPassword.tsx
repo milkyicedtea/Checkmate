@@ -12,6 +12,7 @@ import type { PasswordFormData } from "@/Validation/password";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 import { LAYOUT } from "@/Utils/Theme/constants";
 import { setAuthState } from "@/Features/Auth/authSlice";
+import { clearSwrCache } from "@/Utils/swrCache";
 import type { User } from "@/Types/User";
 
 export const TabPassword = () => {
@@ -36,6 +37,7 @@ export const TabPassword = () => {
 		if (result?.success) {
 			if (result.data?.token) {
 				const { token, ...user } = result.data;
+				clearSwrCache();
 				dispatch(setAuthState({ success: true, msg: result.msg, data: { token, user } }));
 			}
 			reset();

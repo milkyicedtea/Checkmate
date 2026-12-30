@@ -349,6 +349,16 @@ describe("StatusPageService", () => {
 			expect(repo.updateById).toHaveBeenCalledWith("sp-1", "team-1", undefined, { visibility: "users", allowedUserIds: ["user-2"] });
 		});
 
+		it("rejects stale allowed users when visibility becomes users", async () => {
+			const { service, repo, usersRepo } = createService(true);
+			usersRepo.findIdsInTeam.mockResolvedValue(["user-2"]);
+
+			await expect(
+				service.updateStatusPage("sp-1", "team-1", undefined, { visibility: "users", allowedUserIds: ["user-2", "deleted-user"] })
+			).rejects.toMatchObject({ status: 400 });
+			expect(repo.updateById).not.toHaveBeenCalled();
+		});
+
 		it("rejects setting users visibility without allowed users", async () => {
 			const { service, repo } = createService(true);
 
@@ -610,6 +620,19 @@ describe("StatusPageService", () => {
 			);
 		});
 
+		it("serves a users page when the stored allow list also contains a deleted user", async () => {
+			const { service, repo } = createService();
+			(repo.findByUrl as jest.Mock).mockResolvedValue(
+				makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["deleted-user", "user-2"] })
+			);
+
+			const payload = await service.getPublicStatusPageByUrl("my-status-page", requester({ id: "user-2" }), "latest");
+			expect(payload.statusPage).not.toHaveProperty("allowedUserIds");
+			await expect(service.getPublicStatusPageByUrl("my-status-page", requester({ id: "user-3" }), "latest")).rejects.toMatchObject({
+				status: 403,
+			});
+		});
+
 		it.each(["admin", "superadmin"] as const)("lets an own-team %s preview a users page", async (role) => {
 			const { service, repo } = createService();
 			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "users", teamId: "team-A", allowedUserIds: ["user-2"] }));
@@ -645,13 +668,14 @@ describe("StatusPageService", () => {
 		const requester = (overrides: Record<string, unknown> = {}) => ({ id: "user-1", teamId: "team-1", role: ["user"], ...overrides });
 
 		it("requires authentication for a team page (401) and rejects another team (403)", async () => {
-			const { service, repo } = createService();
+			const { service, repo, incidentsRepo } = createService();
 			(repo.findByUrl as jest.Mock).mockResolvedValue(makeStatusPage({ visibility: "team", url: "my-status-page", teamId: "team-1" }));
 
 			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01")).rejects.toMatchObject({ status: 401 });
 			await expect(service.getPublicMonitorIncidents("my-status-page", "mon-1", "2026-08-01", requester({ teamId: "team-2" }))).rejects.toMatchObject(
 				{ status: 403 }
 			);
+			expect(incidentsRepo.findByMonitorIdAndDate).not.toHaveBeenCalled();
 		});
 
 		it("serves incidents for a users page to allowed users and own-team admins only", async () => {
