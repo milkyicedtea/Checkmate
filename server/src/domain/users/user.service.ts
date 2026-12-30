@@ -407,8 +407,26 @@ export class UserService implements IUserService {
 		return await this.usersRepository.findById(userId);
 	};
 
+	// There can be several superadmins but never zero: without one, /register reopens and the next caller becomes superadmin
 	editUserById = async (userId: string, patch: Partial<User>) => {
+		if (!patch.role || patch.role.includes("superadmin")) {
+			await this.usersRepository.updateById(userId, patch, null);
+			return;
+		}
+
+		const { firstName, lastName, role } = await this.usersRepository.findById(userId);
+		const demotesSuperadmin = role.includes("superadmin");
+		if (demotesSuperadmin && !(await this.usersRepository.hasOtherSuperAdmin(userId))) {
+			throw new AppError(userErrors.lastSuperadmin, { service: SERVICE_NAME });
+		}
+
 		await this.usersRepository.updateById(userId, patch, null);
+
+		// Two superadmins demoted at the same moment both pass the check above
+		if (demotesSuperadmin && !(await this.usersRepository.findSuperAdmin())) {
+			await this.usersRepository.updateById(userId, { firstName, lastName, role }, null);
+			throw new AppError(userErrors.lastSuperadmin, { service: SERVICE_NAME });
+		}
 	};
 
 	setPasswordByUserId = async (userId: string, password: string) => {

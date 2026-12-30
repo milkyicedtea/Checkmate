@@ -167,6 +167,10 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 		return user ? toStringId(user._id) : null;
 	};
 
+	hasOtherSuperAdmin = async (userId: string): Promise<boolean> => {
+		return (await UserModel.exists({ role: "superadmin", _id: { $ne: userId } })) !== null;
+	};
+
 	findSuperAdmin = async () => {
 		const superAdmin = await UserModel.findOne({ role: "superadmin" });
 		if (superAdmin !== null) {

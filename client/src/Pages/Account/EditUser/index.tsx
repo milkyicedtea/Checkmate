@@ -56,8 +56,7 @@ const EditUserPage = () => {
 		}
 	}, [user, reset]);
 
-	const editableRoles = UserRoles.filter((role) => role !== "superadmin");
-	const roleOptions: RoleOption[] = editableRoles.map((role) => ({
+	const roleOptions: RoleOption[] = UserRoles.map((role) => ({
 		id: role,
 		name: t(`common.auth.roles.${role}`),
 	}));
@@ -66,7 +65,8 @@ const EditUserPage = () => {
 		isAdmin &&
 		userId !== currentUser?.id &&
 		!user?.role?.includes("demo") &&
-		(isSuperAdmin || user?.role?.every((r) => r !== "admin" && r !== "superadmin"));
+		!user?.role?.includes("superadmin") &&
+		(isSuperAdmin || user?.role?.every((r) => r !== "admin"));
 
 	const handleDeleteUser = async () => {
 		const result = await deleteFn(`/auth/users/${userId}`);
