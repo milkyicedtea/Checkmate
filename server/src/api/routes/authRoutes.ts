@@ -186,7 +186,7 @@ export const authRoutes: RouteTable<IAuthController> = {
 			path: "/user",
 			handler: "deleteUser",
 			summary: "Delete the currently authenticated user",
-			errors: [userErrors.demoUserProtected, userErrors.notFound],
+			errors: [userErrors.demoUserProtected, userErrors.lastSuperadmin, userErrors.notFound],
 			roles: ["admin", "superadmin", "user"],
 		},
 	],

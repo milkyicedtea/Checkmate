@@ -8,6 +8,9 @@ import { handleErrors } from "../../src/api/middleware/handleErrors.ts";
 import { createVerifyJWT } from "../../src/api/middleware/verifyJWT.ts";
 import { authRoutes } from "../../src/api/routes/authRoutes.ts";
 import { buildRouter } from "../../src/api/routes/buildRouter.ts";
+import { MonitorModel } from "../../src/domain/monitors/monitor.model.ts";
+import { NotificationModel } from "../../src/domain/notifications/notification.model.ts";
+import { TeamModel } from "../../src/domain/teams/team.model.ts";
 import { UserModel } from "../../src/domain/users/user.model.ts";
 import MongoUsersRepository from "../../src/domain/users/user.repository.mongo.ts";
 import { UserService } from "../../src/domain/users/user.service.ts";
@@ -69,6 +72,43 @@ const request = async (method: "PATCH" | "DELETE", actor: { id: string; role: Us
 };
 
 const storedRole = async (id: string) => (await UserModel.findById(id).lean())?.role;
+
+describe("superadmin self-delete on /auth/user", () => {
+	const deleteSelf = async (id: string) => {
+		const token = tokenUsers.sign({ id, teamId, role: ["superadmin"] });
+		const response = await fetch(`${base}/user`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+		return response.status;
+	};
+
+	it("removes only the account, and refuses once one superadmin is left", async () => {
+		const owner = await createUser("owner@example.com", "superadmin");
+		const peer = await createUser("peer@example.com", "superadmin");
+		const member = await createUser("member@example.com", "user");
+		const owned = { teamId: new mongoose.Types.ObjectId(teamId), userId: new mongoose.Types.ObjectId(owner) };
+		await TeamModel.create({ _id: teamId, email: "owner@example.com" });
+		await MonitorModel.collection.insertOne({ ...owned });
+		await NotificationModel.collection.insertOne({ ...owned });
+
+		expect(await deleteSelf(owner)).toBe(200);
+		expect(await storedRole(owner)).toBeUndefined();
+		expect(await storedRole(peer)).toEqual(["superadmin"]);
+		expect(await storedRole(member)).toEqual(["user"]);
+		expect(await TeamModel.countDocuments({ _id: teamId })).toBe(1);
+		expect(await MonitorModel.countDocuments({ teamId })).toBe(1);
+		expect(await NotificationModel.countDocuments({ teamId })).toBe(1);
+
+		expect(await deleteSelf(peer)).toBe(409);
+		expect(await storedRole(peer)).toEqual(["superadmin"]);
+	});
+
+	it("keeps a superadmin when the last two delete themselves at once", async () => {
+		const ids = [await createUser("owner@example.com", "superadmin"), await createUser("peer@example.com", "superadmin")];
+
+		await Promise.all(ids.map(deleteSelf));
+
+		expect(await UserModel.countDocuments({ role: "superadmin" })).toBeGreaterThanOrEqual(1);
+	});
+});
 
 describe("superadmin policy on /auth/users/:userId", () => {
 	it("lets a superadmin promote a member, then step down", async () => {

@@ -3,7 +3,6 @@ import { IInvitesRepository } from "@/domain/invites/invite.repository.interface
 import { IRecoveryTokensRepository } from "@/domain/recovery-tokens/recovery-token.repository.interface.js";
 import { ITeamsRepository } from "@/domain/teams/team.repository.interface.js";
 import { IUsersRepository } from "@/domain/users/user.repository.interface.js";
-import { IMonitorsRepository } from "@/domain/monitors/monitor.repository.interface.js";
 import type { User, UserResponse } from "@/domain/users/user.type.js";
 import { canManageRole, toUserResponse, type UserRole } from "@/domain/users/user.type.js";
 import bcrypt from "bcryptjs";
@@ -12,7 +11,6 @@ import { userErrors } from "@/domain/users/user.errors.js";
 import { IEmailService } from "@/service/emailService.js";
 import { EnvConfig, ISettingsService } from "@/domain/app-settings/app-settings.service.js";
 import { ILogger } from "@/utils/logger/logger.js";
-import { IJobScheduler } from "@/worker/worker.interface.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 type CryptoType = typeof crypto;
@@ -41,7 +39,7 @@ export interface IUserService {
 	requestRecovery(email: string): Promise<void>;
 	validateRecovery(recoveryToken: string): Promise<void>;
 	resetPassword(password: string, recoveryToken: string): Promise<{ user: UserResponse; token: string }>;
-	deleteUser(params: { userId: string; teamId: string; roles: UserRole[] }): Promise<void>;
+	deleteUser(params: { userId: string; roles: UserRole[] }): Promise<void>;
 	deleteUserById(params: { actorId: string; actorTeamId: string; actorRoles: UserRole[]; targetUserId: string }): Promise<void>;
 	getAllUsers(): Promise<UserResponse[]>;
 	getUserById(roles: UserRole[], userId: string): Promise<UserResponse>;
@@ -75,9 +73,7 @@ export class UserService implements IUserService {
 	private settingsService: ISettingsService;
 	private logger: ILogger;
 	private jwt: JwtType;
-	private scheduler: IJobScheduler;
 	private crypto: CryptoType;
-	private monitorsRepository: IMonitorsRepository;
 	private usersRepository: IUsersRepository;
 	private invitesRepository: IInvitesRepository;
 	private recoveryTokensRepository: IRecoveryTokensRepository;
@@ -90,8 +86,6 @@ export class UserService implements IUserService {
 		settingsService,
 		logger,
 		jwt,
-		scheduler,
-		monitorsRepository,
 		usersRepository,
 		invitesRepository,
 		recoveryTokensRepository,
@@ -103,8 +97,6 @@ export class UserService implements IUserService {
 		settingsService: ISettingsService;
 		logger: ILogger;
 		jwt: JwtType;
-		scheduler: IJobScheduler;
-		monitorsRepository: IMonitorsRepository;
 		usersRepository: IUsersRepository;
 		invitesRepository: IInvitesRepository;
 		recoveryTokensRepository: IRecoveryTokensRepository;
@@ -115,9 +107,7 @@ export class UserService implements IUserService {
 		this.settingsService = settingsService;
 		this.logger = logger.child({ service: SERVICE_NAME });
 		this.jwt = jwt;
-		this.scheduler = scheduler;
 		this.crypto = crypto;
-		this.monitorsRepository = monitorsRepository;
 		this.usersRepository = usersRepository;
 		this.invitesRepository = invitesRepository;
 		this.recoveryTokensRepository = recoveryTokensRepository;
@@ -344,18 +334,15 @@ export class UserService implements IUserService {
 		return { user: userResponse, token };
 	};
 
-	deleteUser = async ({ userId, teamId, roles }: { userId: string; teamId: string; roles: UserRole[] }) => {
+	deleteUser = async ({ userId, roles }: { userId: string; roles: UserRole[] }) => {
 		if (roles.includes("demo")) {
 			throw new AppError(userErrors.demoUserProtected, { service: SERVICE_NAME });
 		}
 
+		// Stepping down first reuses the last-superadmin guard, including its check for concurrent changes
 		if (roles.includes("superadmin")) {
-			const monitors = await this.monitorsRepository.findByTeamId(teamId, {}, { includeRecentChecks: false });
-			if (monitors) {
-				await Promise.all(monitors.map((monitor) => this.scheduler.deleteJob(monitor)));
-			}
+			await this.editUserById(userId, { role: ["admin"] });
 		}
-		// 6. Delete the user by id
 		await this.usersRepository.deleteById(userId);
 	};
 

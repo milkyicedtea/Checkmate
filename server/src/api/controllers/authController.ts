@@ -104,12 +104,10 @@ class AuthController implements IAuthController {
 
 	deleteUser: Handler = async (req, res) => {
 		const userId = requireUserId(req.user?.id);
-		const teamId = requireTeamId(req.user?.teamId);
 		const roles = requireUserRoles(req.user?.role);
 
 		await this.userService.deleteUser({
 			userId,
-			teamId,
 			roles,
 		});
 		res.json({ success: true, msg: "User deleted successfully" });

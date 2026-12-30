@@ -7470,6 +7470,16 @@
 							}
 						}
 					},
+					"409": {
+						"description": "At least one superadmin is required",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
 					"429": {
 						"description": "Too many requests",
 						"content": {
