@@ -17,7 +17,6 @@ import {
 	getUserByIdParamValidation,
 	editUserByIdParamValidation,
 	editUserByIdBodyValidation,
-	editSuperadminUserByIdBodyValidation,
 	editUserPasswordByIdBodyValidation,
 } from "@/api/validation/userValidation.js";
 import { IUserService } from "@/domain/users/user.service.js";
@@ -140,11 +139,8 @@ class AuthController implements IAuthController {
 	};
 
 	editUserById: Handler = async (req, res) => {
-		const actorId = requireUserId(req.user?.id);
 		const validatedParams = editUserByIdParamValidation.parse(req.params);
-		// If this is superadmin self edit, allow "superadmin" role
-		const validatedBody =
-			validatedParams.userId === actorId ? editSuperadminUserByIdBodyValidation.parse(req.body) : editUserByIdBodyValidation.parse(req.body);
+		const validatedBody = editUserByIdBodyValidation.parse(req.body);
 		await this.userService.editUserById(validatedParams.userId, validatedBody);
 		res.json({ success: true, msg: "ok" });
 	};

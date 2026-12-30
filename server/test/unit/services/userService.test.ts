@@ -47,6 +47,7 @@ const createService = (overrides?: Record<string, unknown>) => {
 		updateById: jest.fn().mockResolvedValue(makeUserResponse()),
 		deleteById: jest.fn().mockResolvedValue(makeUser()),
 		findSuperAdmin: jest.fn().mockResolvedValue(true),
+		hasOtherSuperAdmin: jest.fn().mockResolvedValue(true),
 	};
 	const invitesRepository = {
 		findByTokenAndDelete: jest.fn().mockResolvedValue({ role: ["user"], teamId: "team-1", email: "invited@example.com" }),
@@ -856,6 +857,42 @@ describe("UserService", () => {
 			await service.editUserById("user-1", { firstName: "New" });
 
 			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { firstName: "New" }, null);
+		});
+
+		it("promotes a member to superadmin", async () => {
+			const { service, usersRepository } = createService();
+
+			await service.editUserById("user-1", { role: ["superadmin"] });
+
+			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { role: ["superadmin"] }, null);
+		});
+
+		it("demotes a superadmin while another remains", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+
+			await service.editUserById("user-1", { role: ["admin"] });
+
+			expect(usersRepository.updateById).toHaveBeenCalledTimes(1);
+			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { role: ["admin"] }, null);
+		});
+
+		it("refuses to demote the last superadmin", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+			(usersRepository.hasOtherSuperAdmin as jest.Mock).mockResolvedValue(false);
+
+			await expect(service.editUserById("user-1", { role: ["admin"] })).rejects.toMatchObject({ definition: userErrors.lastSuperadmin });
+			expect(usersRepository.updateById).not.toHaveBeenCalled();
+		});
+
+		it("restores the superadmin when a concurrent demotion leaves none", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+			(usersRepository.findSuperAdmin as jest.Mock).mockResolvedValue(false);
+
+			await expect(service.editUserById("user-1", { role: ["admin"] })).rejects.toMatchObject({ definition: userErrors.lastSuperadmin });
+			expect(usersRepository.updateById).toHaveBeenLastCalledWith("user-1", { firstName: "Test", lastName: "User", role: ["superadmin"] }, null);
 		});
 	});
 

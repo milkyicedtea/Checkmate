@@ -136,7 +136,7 @@ export const authRoutes: RouteTable<IAuthController> = {
 			path: "/users/:userId",
 			handler: "editUserById",
 			summary: "Edit a user (superadmin)",
-			errors: [userErrors.notFound],
+			errors: [userErrors.notFound, userErrors.lastSuperadmin],
 			roles: ["superadmin"],
 			params: editUserByIdParamValidation,
 			body: editUserByIdBodyValidation,
