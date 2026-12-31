@@ -2,6 +2,7 @@ import type { Application } from "express";
 import { createVerifyJWT } from "../api/middleware/verifyJWT.js";
 import { createVerifyApiKey } from "../api/middleware/verifyApiKey.js";
 import { createVerifyStatusPageAccess } from "../api/middleware/verifyStatusPageAccess.js";
+import { statusPageNoStore } from "../api/middleware/statusPageNoStore.js";
 import { apiKeyLimiter, authApiLimiter, heartbeatApiLimiter, heartbeatCreateLimiter } from "../api/middleware/rateLimiter.js";
 import type { InitializedControllers } from "./controllers.js";
 import type { ApiServices } from "@/config/services.api.js";
@@ -54,7 +55,7 @@ export const setupRoutes = (app: Application, controllers: InitializedController
 	app.use("/api/v1/maintenance-window", buildRouter(maintenanceWindowRoutes, controllers.maintenanceWindowController, authMiddlewareLookup));
 	app.use("/api/v1/queue", buildRouter(queueRoutes, controllers.queueController, authMiddlewareLookup));
 	app.use("/api/v1/logs", buildRouter(logRoutes, controllers.logController, authMiddlewareLookup));
-	app.use("/api/v1/status-page", buildRouter(statusPageRoutes, controllers.statusPageController, authMiddlewareLookup));
+	app.use("/api/v1/status-page", statusPageNoStore, buildRouter(statusPageRoutes, controllers.statusPageController, authMiddlewareLookup));
 	app.use("/api/v1/notifications", buildRouter(notificationRoutes, controllers.notificationController, authMiddlewareLookup));
 	app.use("/api/v1/tags", buildRouter(tagRoutes, controllers.tagController, authMiddlewareLookup));
 	app.use("/api/v1/groups", buildRouter(groupRoutes, controllers.groupController, authMiddlewareLookup));

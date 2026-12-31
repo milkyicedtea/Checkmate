@@ -2404,8 +2404,11 @@
 					"name": "Nome da página de status",
 					"url": "URL pública"
 				},
-				"published": "Publicada",
-				"unpublished": "Não publicada"
+				"visibility": {
+					"team": "Somente equipe",
+					"users": "Usuários selecionados",
+					"public": "Pública"
+				}
 			},
 			"title": "Páginas de status",
 			"details": {
@@ -2416,6 +2419,15 @@
 				"notFound": {
 					"title": "Página de status não encontrada",
 					"description": "Esta página não existe ou não está publicada."
+				},
+				"signInRequired": {
+					"title": "Login necessário",
+					"description": "Esta página de status exige que você faça login para visualizá-la.",
+					"action": "Entrar"
+				},
+				"accessDenied": {
+					"title": "Acesso negado",
+					"description": "Você não tem permissão para visualizar esta página de status."
 				}
 			},
 			"footer": {
@@ -2428,10 +2440,33 @@
 			"form": {
 				"access": {
 					"title": "Acesso",
-					"description": "Se sua página de status estiver pronta, você pode marcá-la como publicada.",
+					"description": "Escolha quem pode visualizar esta página de status.",
 					"option": {
-						"published": {
-							"name": "Publicada e visível ao público"
+						"visibility": {
+							"label": "Visibilidade",
+							"options": {
+								"team": {
+									"label": "Somente equipe",
+									"description": "Somente membros da sua equipe podem visualizar esta página de status."
+								},
+								"users": {
+									"label": "Usuários selecionados",
+									"description": "Somente os usuários que você escolher podem visualizar esta página de status."
+								},
+								"public": {
+									"label": "Pública",
+									"description": "Qualquer pessoa com o link pode visualizar esta página de status."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Usuários permitidos",
+							"placeholder": "Pesquisar e selecionar usuários...",
+							"description": "Escolha quais membros da equipe podem visualizar esta página de status.",
+							"loading": "Carregando usuários...",
+							"error": "Falha ao carregar usuários.",
+							"empty": "Nenhum membro da equipe disponível.",
+							"inactive": "Inativo"
 						}
 					}
 				},

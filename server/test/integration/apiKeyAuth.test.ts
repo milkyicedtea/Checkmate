@@ -63,7 +63,7 @@ beforeAll(async () => {
 	const logger = createMockLogger();
 	service = new ApiKeysService(new MongoApiKeysRepository(), new EncryptionService([], logger, nodeCrypto));
 	const verifyJWT = createVerifyJWT({ getSettings: () => ({ jwtSecret: JWT_SECRET }) } as never, tokenUsers.repository);
-	const verifyStatusPageAccess = createVerifyStatusPageAccess({ findByUrl: async () => ({ isPublished: false }) } as never, verifyJWT);
+	const verifyStatusPageAccess = createVerifyStatusPageAccess({ findByUrl: async () => ({ visibility: "team" }) } as never, verifyJWT);
 	const verifyApiKey = createVerifyApiKey(service, verifyJWT);
 	const authMiddlewareLookup: AuthMiddlewareLookup = {
 		jwt: verifyJWT,

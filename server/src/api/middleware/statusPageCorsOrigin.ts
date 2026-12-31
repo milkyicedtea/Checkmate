@@ -57,7 +57,7 @@ export const createStatusPageCorsOrigin = (clientHost: string, statusPagesReposi
 		statusPagesRepository
 			.findByCustomDomain(customDomain)
 			.then((statusPage) => {
-				const allowed = statusPage.isPublished;
+				const allowed = statusPage.visibility === "public";
 				cacheOriginResult(customDomain, allowed);
 				callback(null, allowed ? origin : false);
 			})

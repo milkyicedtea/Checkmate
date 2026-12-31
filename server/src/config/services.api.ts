@@ -81,8 +81,6 @@ export const buildApi = (shared: SharedServices, jobScheduler: IJobScheduler): A
 		settingsService,
 		logger,
 		jwt,
-		scheduler: jobScheduler,
-		monitorsRepository,
 		usersRepository,
 		invitesRepository,
 		recoveryTokensRepository,
@@ -124,7 +122,14 @@ export const buildApi = (shared: SharedServices, jobScheduler: IJobScheduler): A
 		emailService,
 	});
 
-	const statusPageService = new StatusPageService(statusPagesRepository, settingsService, monitorsRepository, checksRepository, incidentsRepository);
+	const statusPageService = new StatusPageService(
+		statusPagesRepository,
+		settingsService,
+		monitorsRepository,
+		checksRepository,
+		incidentsRepository,
+		usersRepository
+	);
 	const tagsService = new TagsService(tagsRepository, monitorsRepository);
 	const groupsService = new GroupsService(groupsRepository, monitorsRepository);
 	const diagnosticService = new DiagnosticService(diagnosticsRepository, logger);

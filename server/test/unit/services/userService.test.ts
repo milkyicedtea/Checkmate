@@ -47,6 +47,7 @@ const createService = (overrides?: Record<string, unknown>) => {
 		updateById: jest.fn().mockResolvedValue(makeUserResponse()),
 		deleteById: jest.fn().mockResolvedValue(makeUser()),
 		findSuperAdmin: jest.fn().mockResolvedValue(true),
+		hasOtherSuperAdmin: jest.fn().mockResolvedValue(true),
 	};
 	const invitesRepository = {
 		findByTokenAndDelete: jest.fn().mockResolvedValue({ role: ["user"], teamId: "team-1", email: "invited@example.com" }),
@@ -62,9 +63,6 @@ const createService = (overrides?: Record<string, unknown>) => {
 	const teamsRepository = {
 		create: jest.fn().mockResolvedValue({ id: "team-new" }),
 	};
-	const monitorsRepository = {
-		findByTeamId: jest.fn().mockResolvedValue([{ id: "mon-1" }, { id: "mon-2" }]),
-	};
 	const emailService = {
 		buildEmail: jest.fn().mockResolvedValue("<html>Welcome</html>"),
 		sendEmail: jest.fn().mockResolvedValue("msg-id-123"),
@@ -72,9 +70,6 @@ const createService = (overrides?: Record<string, unknown>) => {
 	};
 	const settingsService = {
 		getSettings: jest.fn().mockReturnValue(makeAppSettings()),
-	};
-	const scheduler = {
-		deleteJob: jest.fn().mockResolvedValue(undefined),
 	};
 	const jwtMock = {
 		sign: jest.fn().mockReturnValue("jwt-token-123"),
@@ -90,10 +85,8 @@ const createService = (overrides?: Record<string, unknown>) => {
 		recoveryTokensRepository,
 		settingsRepository,
 		teamsRepository,
-		monitorsRepository,
 		emailService,
 		settingsService,
-		scheduler,
 		jwt: jwtMock,
 		crypto: cryptoMock,
 		...overrides,
@@ -728,40 +721,28 @@ describe("UserService", () => {
 	// ── deleteUser ──────────────────────────────────────────────────────────
 
 	describe("deleteUser", () => {
-		it("deletes user and cleans up monitor jobs for superadmin", async () => {
-			const { service, usersRepository, scheduler, monitorsRepository } = createService();
+		it("deletes a regular user", async () => {
+			const { service, usersRepository } = createService();
 
-			await service.deleteUser({ userId: "user-1", teamId: "team-1", roles: ["superadmin"] });
+			await service.deleteUser({ userId: "user-1", roles: ["user"] });
 
-			expect(monitorsRepository.findByTeamId).toHaveBeenCalledWith("team-1", {}, { includeRecentChecks: false });
-			expect(scheduler.deleteJob).toHaveBeenCalledTimes(2);
+			expect(usersRepository.updateById).not.toHaveBeenCalled();
 			expect(usersRepository.deleteById).toHaveBeenCalledWith("user-1");
 		});
 
-		it("handles null monitors for superadmin gracefully", async () => {
-			const { service, usersRepository, scheduler } = createService({
-				monitorsRepository: { findByTeamId: jest.fn().mockResolvedValue(null) },
-			});
+		it("refuses to delete the last superadmin", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+			(usersRepository.hasOtherSuperAdmin as jest.Mock).mockResolvedValue(false);
 
-			await service.deleteUser({ userId: "user-1", teamId: "team-1", roles: ["superadmin"] });
-
-			expect(scheduler.deleteJob).not.toHaveBeenCalled();
-			expect(usersRepository.deleteById).toHaveBeenCalledWith("user-1");
-		});
-
-		it("skips monitor cleanup for non-superadmin", async () => {
-			const { service, usersRepository, monitorsRepository } = createService();
-
-			await service.deleteUser({ userId: "user-1", teamId: "team-1", roles: ["user"] });
-
-			expect(monitorsRepository.findByTeamId).not.toHaveBeenCalled();
-			expect(usersRepository.deleteById).toHaveBeenCalledWith("user-1");
+			await expect(service.deleteUser({ userId: "user-1", roles: ["superadmin"] })).rejects.toMatchObject({ definition: userErrors.lastSuperadmin });
+			expect(usersRepository.deleteById).not.toHaveBeenCalled();
 		});
 
 		it("throws when deleting a demo user", async () => {
 			const { service } = createService();
 
-			await expect(service.deleteUser({ userId: "user-1", teamId: "team-1", roles: ["demo"] })).rejects.toThrow("Demo user cannot be deleted");
+			await expect(service.deleteUser({ userId: "user-1", roles: ["demo"] })).rejects.toThrow("Demo user cannot be deleted");
 		});
 	});
 
@@ -856,6 +837,42 @@ describe("UserService", () => {
 			await service.editUserById("user-1", { firstName: "New" });
 
 			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { firstName: "New" }, null);
+		});
+
+		it("promotes a member to superadmin", async () => {
+			const { service, usersRepository } = createService();
+
+			await service.editUserById("user-1", { role: ["superadmin"] });
+
+			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { role: ["superadmin"] }, null);
+		});
+
+		it("demotes a superadmin while another remains", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+
+			await service.editUserById("user-1", { role: ["admin"] });
+
+			expect(usersRepository.updateById).toHaveBeenCalledTimes(1);
+			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { role: ["admin"] }, null);
+		});
+
+		it("refuses to demote the last superadmin", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+			(usersRepository.hasOtherSuperAdmin as jest.Mock).mockResolvedValue(false);
+
+			await expect(service.editUserById("user-1", { role: ["admin"] })).rejects.toMatchObject({ definition: userErrors.lastSuperadmin });
+			expect(usersRepository.updateById).not.toHaveBeenCalled();
+		});
+
+		it("restores the superadmin when a concurrent demotion leaves none", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findById as jest.Mock).mockResolvedValue(makeUserResponse({ role: ["superadmin"] }));
+			(usersRepository.findSuperAdmin as jest.Mock).mockResolvedValue(false);
+
+			await expect(service.editUserById("user-1", { role: ["admin"] })).rejects.toMatchObject({ definition: userErrors.lastSuperadmin });
+			expect(usersRepository.updateById).toHaveBeenLastCalledWith("user-1", { firstName: "Test", lastName: "User", role: ["superadmin"] }, null);
 		});
 	});
 

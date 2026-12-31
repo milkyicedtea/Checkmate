@@ -6,7 +6,7 @@ import type { StatusPage } from "../../../src/domain/status-pages/status-page.ty
 const makeStatusPage = (overrides?: Partial<StatusPage>): StatusPage =>
 	({
 		id: "sp-1",
-		isPublished: true,
+		visibility: "public",
 		customDomain: "status.example.com",
 		...overrides,
 	}) as StatusPage;
@@ -41,7 +41,7 @@ describe("createStatusPageCorsOrigin", () => {
 		expect(repo.findByCustomDomain).not.toHaveBeenCalled();
 	});
 
-	it("caches published custom domain lookups", async () => {
+	it("caches public custom domain lookups", async () => {
 		const originFn = createStatusPageCorsOrigin("https://checkmate.example.com", repo as IStatusPagesRepository);
 
 		await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe("https://status.example.com");
@@ -51,8 +51,8 @@ describe("createStatusPageCorsOrigin", () => {
 		expect(repo.findByCustomDomain).toHaveBeenCalledWith("status.example.com");
 	});
 
-	it("rejects unpublished custom domains", async () => {
-		repo.findByCustomDomain.mockResolvedValue(makeStatusPage({ isPublished: false }));
+	it.each(["team", "users"] as const)("rejects %s-restricted custom domains", async (visibility) => {
+		repo.findByCustomDomain.mockResolvedValue(makeStatusPage({ visibility }));
 		const originFn = createStatusPageCorsOrigin("https://checkmate.example.com", repo as IStatusPagesRepository);
 
 		await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe(false);
@@ -70,5 +70,22 @@ describe("createStatusPageCorsOrigin", () => {
 
 		expect(repo.findByCustomDomain).toHaveBeenCalledTimes(1);
 		expect(repo.findByCustomDomain).toHaveBeenCalledWith("unknown.example.com");
+	});
+
+	it("re-checks a cached custom domain after visibility changes and the cache expires", async () => {
+		jest.useFakeTimers();
+		jest.setSystemTime(new Date("2026-01-01T00:00:00Z"));
+		try {
+			const originFn = createStatusPageCorsOrigin("https://checkmate.example.com", repo as IStatusPagesRepository);
+			await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe("https://status.example.com");
+
+			repo.findByCustomDomain.mockResolvedValue(makeStatusPage({ visibility: "team" }));
+			jest.advanceTimersByTime(5 * 60 * 1000 + 1);
+
+			await expect(invokeOrigin(originFn, "https://status.example.com")).resolves.toBe(false);
+			expect(repo.findByCustomDomain).toHaveBeenCalledTimes(2);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 });

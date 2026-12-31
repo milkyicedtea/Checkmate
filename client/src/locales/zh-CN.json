@@ -2333,8 +2333,11 @@
 					"name": "状态页名称",
 					"url": "公共 URL"
 				},
-				"published": "已发布",
-				"unpublished": "未发布"
+				"visibility": {
+					"team": "仅团队",
+					"users": "选定用户",
+					"public": "公开"
+				}
 			},
 			"title": "状态页",
 			"details": {
@@ -2345,15 +2348,47 @@
 				"notFound": {
 					"title": "未找到状态页面",
 					"description": "此页面不存在或尚未发布。"
+				},
+				"signInRequired": {
+					"title": "需要登录",
+					"description": "此状态页面需要登录后才能查看。",
+					"action": "登录"
+				},
+				"accessDenied": {
+					"title": "访问被拒绝",
+					"description": "您没有权限查看此状态页面。"
 				}
 			},
 			"form": {
 				"access": {
 					"title": "访问",
-					"description": "如果您的状态页已准备就绪，可以将其标记为已发布。",
+					"description": "选择谁可以查看此状态页。",
 					"option": {
-						"published": {
-							"name": "已发布且公众可见"
+						"visibility": {
+							"label": "可见性",
+							"options": {
+								"team": {
+									"label": "仅团队",
+									"description": "只有您团队的成员可以查看此状态页。"
+								},
+								"users": {
+									"label": "选定用户",
+									"description": "只有您选择的用户可以查看此状态页。"
+								},
+								"public": {
+									"label": "公开",
+									"description": "任何拥有链接的人都可以查看此状态页。"
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "允许的用户",
+							"placeholder": "搜索并选择用户...",
+							"description": "选择哪些团队成员可以查看此状态页。",
+							"loading": "正在加载用户...",
+							"error": "加载用户失败。",
+							"empty": "没有可用的团队成员。",
+							"inactive": "未激活"
 						}
 					}
 				},

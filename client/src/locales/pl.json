@@ -2152,6 +2152,15 @@
 				"notFound": {
 					"title": "Nie znaleziono strony statusu",
 					"description": "Ta strona nie istnieje lub nie jest opublikowana."
+				},
+				"signInRequired": {
+					"title": "Wymagane zalogowanie",
+					"description": "Aby wyświetlić tę stronę statusu, musisz się zalogować.",
+					"action": "Zaloguj się"
+				},
+				"accessDenied": {
+					"title": "Odmowa dostępu",
+					"description": "Nie masz uprawnień do wyświetlenia tej strony statusu."
 				}
 			},
 			"editorial": {
@@ -2168,10 +2177,33 @@
 			},
 			"form": {
 				"access": {
-					"description": "Jeśli Twoja strona statusu jest gotowa, możesz oznaczyć ją jako opublikowaną.",
+					"description": "Wybierz, kto może wyświetlać tę stronę statusu.",
 					"option": {
-						"published": {
-							"name": "Opublikowane i widoczne publicznie"
+						"visibility": {
+							"label": "Widoczność",
+							"options": {
+								"team": {
+									"label": "Tylko zespół",
+									"description": "Tylko członkowie Twojego zespołu mogą wyświetlać tę stronę statusu."
+								},
+								"users": {
+									"label": "Wybrani użytkownicy",
+									"description": "Tylko wybrani przez Ciebie użytkownicy mogą wyświetlać tę stronę statusu."
+								},
+								"public": {
+									"label": "Publiczna",
+									"description": "Każdy, kto ma link, może wyświetlać tę stronę statusu."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Dozwoleni użytkownicy",
+							"placeholder": "Wyszukaj i wybierz użytkowników...",
+							"description": "Wybierz, którzy członkowie zespołu mogą wyświetlać tę stronę statusu.",
+							"loading": "Ładowanie użytkowników...",
+							"error": "Nie udało się załadować użytkowników.",
+							"empty": "Brak dostępnych członków zespołu.",
+							"inactive": "Nieaktywny"
 						}
 					},
 					"title": "Dostęp"
@@ -2364,8 +2396,11 @@
 					"name": "Nazwa strony statusu",
 					"url": "Publiczny adres URL"
 				},
-				"published": "Opublikowano",
-				"unpublished": "Nieopublikowane"
+				"visibility": {
+					"team": "Tylko zespół",
+					"users": "Wybrani użytkownicy",
+					"public": "Publiczna"
+				}
 			},
 			"title": "Strony statusu"
 		},

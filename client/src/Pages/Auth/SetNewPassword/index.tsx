@@ -13,6 +13,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { usePost } from "@/Hooks/UseApi";
 import { useDispatch } from "react-redux";
 import { setAuthState } from "@/Features/Auth/authSlice";
+import { clearSwrCache } from "@/Utils/swrCache";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 import { LAYOUT } from "@/Utils/Theme/constants";
 
@@ -54,6 +55,7 @@ const SetNewPasswordPage = () => {
 		});
 
 		if (result?.success) {
+			clearSwrCache();
 			dispatch(setAuthState(result));
 			navigate("/dashboard");
 		}

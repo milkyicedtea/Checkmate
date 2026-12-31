@@ -2333,8 +2333,11 @@
 					"name": "狀態頁面名稱",
 					"url": "公開 URL"
 				},
-				"published": "已發佈",
-				"unpublished": "未發佈"
+				"visibility": {
+					"team": "僅團隊",
+					"users": "選定使用者",
+					"public": "公開"
+				}
 			},
 			"title": "狀態頁面",
 			"details": {
@@ -2345,15 +2348,47 @@
 				"notFound": {
 					"title": "找不到狀態頁面",
 					"description": "此頁面不存在或尚未發布。"
+				},
+				"signInRequired": {
+					"title": "需要登入",
+					"description": "此狀態頁面需要登入後才能檢視。",
+					"action": "登入"
+				},
+				"accessDenied": {
+					"title": "存取被拒",
+					"description": "您沒有權限檢視此狀態頁面。"
 				}
 			},
 			"form": {
 				"access": {
 					"title": "存取",
-					"description": "如果您的狀態頁面已準備就緒，可以將其標記為已發佈。",
+					"description": "選擇誰可以檢視此狀態頁面。",
 					"option": {
-						"published": {
-							"name": "已發佈且公開可見"
+						"visibility": {
+							"label": "可見性",
+							"options": {
+								"team": {
+									"label": "僅團隊",
+									"description": "只有您團隊的成員可以檢視此狀態頁面。"
+								},
+								"users": {
+									"label": "選定使用者",
+									"description": "只有您選取的使用者可以檢視此狀態頁面。"
+								},
+								"public": {
+									"label": "公開",
+									"description": "任何擁有連結的人都可以檢視此狀態頁面。"
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "允許的使用者",
+							"placeholder": "搜尋並選取使用者...",
+							"description": "選擇哪些團隊成員可以檢視此狀態頁面。",
+							"loading": "正在載入使用者...",
+							"error": "載入使用者失敗。",
+							"empty": "沒有可用的團隊成員。",
+							"inactive": "未啟用"
 						}
 					}
 				},

@@ -10,6 +10,7 @@ export interface IUsersRepository {
 	findAll(): Promise<UserResponse[]>;
 	// Returns the id only if the user exists and belongs to the team
 	findIdInTeam(userId: string, teamId: string): Promise<string | null>;
+	findIdsInTeam(userIds: string[], teamId: string): Promise<string[]>;
 	findSuperAdminIdByTeamId(teamId: string): Promise<string | null>;
 	// update
 	updateById(id: string, patch: Partial<User>, file?: Express.Multer.File | null): Promise<UserResponse>;
@@ -17,4 +18,5 @@ export interface IUsersRepository {
 	deleteById(id: string): Promise<User>;
 	// other
 	findSuperAdmin(): Promise<boolean>;
+	hasOtherSuperAdmin(userId: string): Promise<boolean>;
 }

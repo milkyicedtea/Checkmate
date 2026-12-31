@@ -1,9 +1,6 @@
 import { Schema, model, type Types } from "mongoose";
 import bcrypt from "bcryptjs";
 import { UserRoles, type User, type UserProfileImage } from "@/domain/users/user.type.js";
-import { MonitorModel } from "@/domain/monitors/monitor.model.js";
-import Team from "../teams/team.model.js";
-import NotificationModel from "../notifications/notification.model.js";
 
 type UserDocumentBase = Omit<User, "id" | "teamId" | "notificationsSeenAt" | "passwordChangedAt" | "createdAt" | "updatedAt"> & {
 	teamId?: Types.ObjectId;
@@ -54,22 +51,6 @@ const UserSchema = new Schema<UserDocument>(
 	},
 	{ timestamps: true }
 );
-
-UserSchema.pre("findOneAndDelete", async function (next) {
-	try {
-		const userToDelete = await this.model.findOne(this.getFilter());
-		if (!userToDelete) return next();
-		if (userToDelete.role.includes("superadmin")) {
-			await Team.deleteOne({ _id: userToDelete.teamId });
-			await MonitorModel.deleteMany({ userId: userToDelete._id });
-			await this.model.deleteMany({ teamId: userToDelete.teamId, _id: { $ne: userToDelete._id } });
-			await NotificationModel.deleteMany({ teamId: userToDelete.teamId });
-		}
-		next();
-	} catch (error) {
-		next(error as Error);
-	}
-});
 
 UserSchema.methods.comparePassword = async function (submittedPassword: string) {
 	return bcrypt.compare(submittedPassword, this.password);

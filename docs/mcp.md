@@ -201,5 +201,5 @@ A 401 means the MCP server is on and waiting for a key. A 404 means it is off.
 - The two test tools send real messages to real channels. An agent with `notifications:write` can also make the server send a test alert to a webhook URL of its choosing.
 - An agent with an Admin key can read the server diagnostics, which include the database's host and name and the size of every collection.
 - An Admin key can also read monitor secrets through the REST API's monitor export, even with the Read-only scope. No tool does that, so an agent using the key only through MCP cannot, but anything else holding the key can.
-- An agent with `status-page:write` can publish a status page, which shows the monitors on it to anyone with the address. It cannot upload a logo.
+- An agent with `status-page:write` can change a status page's visibility, including making it public, which shows its monitors to anyone with the address. It cannot upload a logo.
 - Deleting the key disconnects the agent at once.

@@ -2,6 +2,7 @@ import axios from "axios";
 import type { AxiosError } from "axios";
 import type { AxiosRequestConfig, AxiosResponse } from "axios";
 import { runtimeConfig } from "@/Utils/runtimeConfig";
+import { clearSwrCache } from "@/Utils/swrCache";
 import { clearAuthState } from "@/Features/Auth/authSlice";
 
 export const BASE_URL =
@@ -68,6 +69,7 @@ export const initApiClient = (store: StoreType): void => {
 		const isCurrentToken =
 			error.config?.headers.get("Authorization") === `Bearer ${authToken}`;
 		if (error.response?.status === 401 && authToken && isCurrentToken) {
+			clearSwrCache();
 			storeInstance?.dispatch(clearAuthState());
 		}
 		return Promise.reject(error);

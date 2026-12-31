@@ -157,9 +157,18 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 		return user ? toStringId(user._id) : null;
 	};
 
+	findIdsInTeam = async (userIds: string[], teamId: string): Promise<string[]> => {
+		const users = await UserModel.find({ _id: { $in: userIds }, teamId }, { _id: 1 }).lean();
+		return users.map((user) => toStringId(user._id));
+	};
+
 	findSuperAdminIdByTeamId = async (teamId: string): Promise<string | null> => {
 		const user = await UserModel.findOne({ teamId, role: "superadmin" }, { _id: 1 }).lean();
 		return user ? toStringId(user._id) : null;
+	};
+
+	hasOtherSuperAdmin = async (userId: string): Promise<boolean> => {
+		return (await UserModel.exists({ role: "superadmin", _id: { $ne: userId } })) !== null;
 	};
 
 	findSuperAdmin = async () => {

@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { publicIncidentSchema } from "@/domain/incidents/incident.schema.js";
-import { booleanCoercion, dnsHostnameRegex, monitorIdValidation, timezoneValidation } from "./shared.js";
-import { StatusPageTypes, StatusPageThemes, StatusPageThemeModes, StatusPageRanges } from "@/domain/status-pages/status-page.type.js";
+import { booleanCoercion, dnsHostnameRegex, monitorIdValidation, objectIdValidation, timezoneValidation } from "./shared.js";
+import {
+	StatusPageTypes,
+	StatusPageThemes,
+	StatusPageThemeModes,
+	StatusPageRanges,
+	StatusPageVisibility,
+} from "@/domain/status-pages/status-page.type.js";
 import { normalizeStatusPageDomain } from "@/utils/statusPageDomain.js";
 import { cssReferencesExternalResource } from "@/utils/customCss.js";
 import { ImageMimeTypes } from "@/types/upload.js";
@@ -56,7 +62,8 @@ export const createStatusPageBodyValidation = z
 		monitors: z.array(monitorIdValidation).min(1, "At least one monitor is required"),
 		subMonitors: z.array(monitorIdValidation).optional(),
 		deleteSubmonitors: z.boolean().optional(),
-		isPublished: booleanCoercion,
+		visibility: z.enum(StatusPageVisibility).optional(),
+		allowedUserIds: z.array(objectIdValidation("Must be a valid user ID")).optional(),
 		showCharts: booleanCoercion.optional(),
 		showUptimePercentage: booleanCoercion,
 		showAdminLoginLink: booleanCoercion.optional(),

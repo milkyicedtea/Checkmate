@@ -9,17 +9,21 @@ import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js";
 import { useLoginForm } from "@/Hooks/useLoginForm";
 import type { LoginFormData } from "@/Validation/login";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { setAuthState } from "@/Features/Auth/authSlice";
 import { usePost } from "@/Hooks/UseApi";
 import { useSetupState } from "@/Hooks/useSetupState";
+import { getSafeRedirect } from "@/Utils/safeRedirect";
+import { clearSwrCache } from "@/Utils/swrCache";
 import type { RootState } from "@/Types/state";
 
 const LoginPage = () => {
 	const { t } = useTranslation();
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
+	const [searchParams] = useSearchParams();
 	const { post, loading } = usePost();
+	const safeRedirect = getSafeRedirect(searchParams.get("redirect"));
 
 	const { setupState } = useSetupState();
 	const authToken = useSelector((state: RootState) => state.auth.authToken);
@@ -34,7 +38,7 @@ const LoginPage = () => {
 	if (authToken) {
 		return (
 			<Navigate
-				to="/dashboard"
+				to={safeRedirect}
 				replace
 			/>
 		);
@@ -55,8 +59,9 @@ const LoginPage = () => {
 		const result = await post("/auth/login", data);
 
 		if (result?.success) {
+			clearSwrCache();
 			dispatch(setAuthState(result));
-			navigate("/dashboard");
+			navigate(safeRedirect, { replace: true });
 		}
 	};
 

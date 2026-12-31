@@ -12,4 +12,5 @@ export const userErrors = {
 	roleAboveCaller: { status: 403, description: "The target role is above the caller's" },
 	setupTokenInvalid: { status: 403, description: "Invalid setup token" },
 	registrationInProgress: { status: 409, description: "Another registration is in progress, try again" },
+	lastSuperadmin: { status: 409, description: "At least one superadmin is required" },
 } satisfies Record<string, ErrorDefinition>;

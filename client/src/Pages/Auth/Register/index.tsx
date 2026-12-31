@@ -16,6 +16,7 @@ import { useEffect, useRef } from "react";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 import { typographyLevels } from "@/Utils/Theme/Palette";
 import { useSetupState } from "@/Hooks/useSetupState";
+import { clearSwrCache } from "@/Utils/swrCache";
 
 interface RegisterPayload {
 	user: Omit<RegisterFormData, "confirm" | "setupToken">;
@@ -100,6 +101,7 @@ const RegisterPage = () => {
 
 		if (result?.success) {
 			refetch();
+			clearSwrCache();
 			dispatch(setAuthState(result));
 			navigate("/dashboard");
 		} else if (result?.msg) {

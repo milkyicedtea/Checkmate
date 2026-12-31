@@ -47,7 +47,7 @@ export const HeaderStatusPageControls = ({
 				>
 					{statusPage?.companyName}
 				</Typography>
-				{statusPage?.isPublished && !isPublic && (
+				{statusPage?.visibility === "public" && !isPublic && (
 					<>
 						<Typography
 							onClick={() => {

@@ -5,19 +5,27 @@ Welcome to the Checkmate documentation. This directory contains guides and refer
 ## Available Documentation
 
 ### Deployment & Configuration
+
 - **[Custom CA Trust Guide](./custom-ca-trust.md)** - Configure Checkmate to trust custom Certificate Authorities
 - **[Custom CA Quick Reference](./custom-ca-quick-reference.md)** - Quick setup guide for custom CA trust
+
+### Features & Security
+
+- **[Status Page Visibility and Access](./status-pages.md)** - Visibility modes, access rules, caching, and rate limits
 
 ## Docker Configuration
 
 ### Custom CA Trust
+
 If you need to monitor internal HTTPS endpoints with certificates from private Certificate Authorities (like Smallstep), see our custom CA trust documentation:
 
 - **Full Guide**: [Custom CA Trust Guide](./custom-ca-trust.md)
 - **Quick Reference**: [Custom CA Quick Reference](./custom-ca-quick-reference.md)
 
 ### Example Configurations
+
 The `docker/dev/` directory contains example configurations:
+
 - `docker-compose.custom-ca-example.yaml` - Example Docker Compose with custom CA
 
 ## Contributing to Documentation

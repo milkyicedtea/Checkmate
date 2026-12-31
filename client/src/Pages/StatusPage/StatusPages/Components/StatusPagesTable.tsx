@@ -56,7 +56,7 @@ export const StatusPagesTable = ({
 	};
 
 	const handleUrlClick = (e: React.MouseEvent, row: StatusPage) => {
-		if (row.isPublished) {
+		if (row.visibility === "public") {
 			e.stopPropagation();
 			window.open(getStatusPagePublicUrl(row), "_blank", "noopener,noreferrer");
 		}
@@ -73,11 +73,12 @@ export const StatusPagesTable = ({
 				id: "url",
 				content: t("pages.statusPages.table.headers.url"),
 				render: (row) => {
-					const content = row.isPublished
+					const isPublic = row.visibility === "public";
+					const content = isPublic
 						? row.customDomain
 							? getStatusPagePublicPath(row)
 							: `/${row.url}`
-						: t("pages.statusPages.table.unpublished");
+						: t(`pages.statusPages.table.visibility.${row.visibility}`);
 					return (
 						<Stack
 							direction="row"
@@ -88,7 +89,7 @@ export const StatusPagesTable = ({
 							paddingRight={theme.spacing(LAYOUT.XXS)}
 							onClick={(e) => handleUrlClick(e, row)}
 							sx={{
-								...(row.isPublished && {
+								...(isPublic && {
 									display: "inline-flex",
 									":hover": {
 										cursor: "pointer",
@@ -97,8 +98,10 @@ export const StatusPagesTable = ({
 								}),
 							}}
 						>
-							<Typography>{content}</Typography>
-							{row.isPublished && (
+							<Typography color={isPublic ? undefined : theme.palette.text.secondary}>
+								{content}
+							</Typography>
+							{isPublic && (
 								<Icon
 									icon={ExternalLink}
 									size={18}
@@ -119,12 +122,9 @@ export const StatusPagesTable = ({
 				render: (row) => {
 					return (
 						<ValueLabel
-							value={row.isPublished ? "positive" : "neutral"}
-							text={
-								row.isPublished
-									? t("pages.statusPages.table.published")
-									: t("pages.statusPages.table.unpublished")
-							}
+							value={row.visibility === "public" ? "positive" : "neutral"}
+							text={t(`pages.statusPages.table.visibility.${row.visibility}`)}
+							preserveCase
 						/>
 					);
 				},

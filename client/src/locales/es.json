@@ -2336,8 +2336,11 @@
 					"name": "Nombre de la página de estado",
 					"url": "URL pública"
 				},
-				"published": "Publicado",
-				"unpublished": "No publicado"
+				"visibility": {
+					"team": "Solo el equipo",
+					"users": "Usuarios seleccionados",
+					"public": "Pública"
+				}
 			},
 			"title": "Páginas de estado",
 			"details": {
@@ -2348,15 +2351,47 @@
 				"notFound": {
 					"title": "Página de estado no encontrada",
 					"description": "Esta página no existe o no está publicada."
+				},
+				"signInRequired": {
+					"title": "Inicio de sesión requerido",
+					"description": "Esta página de estado requiere que inicies sesión para verla.",
+					"action": "Iniciar sesión"
+				},
+				"accessDenied": {
+					"title": "Acceso denegado",
+					"description": "No tienes permiso para ver esta página de estado."
 				}
 			},
 			"form": {
 				"access": {
 					"title": "Acceso",
-					"description": "Si su página de estado está lista, puede marcarla como publicada.",
+					"description": "Elige quién puede ver esta página de estado.",
 					"option": {
-						"published": {
-							"name": "Publicado y visible al público"
+						"visibility": {
+							"label": "Visibilidad",
+							"options": {
+								"team": {
+									"label": "Solo el equipo",
+									"description": "Solo los miembros de tu equipo pueden ver esta página de estado."
+								},
+								"users": {
+									"label": "Usuarios seleccionados",
+									"description": "Solo los usuarios que elijas pueden ver esta página de estado."
+								},
+								"public": {
+									"label": "Pública",
+									"description": "Cualquiera con el enlace puede ver esta página de estado."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Usuarios permitidos",
+							"placeholder": "Buscar y seleccionar usuarios...",
+							"description": "Elige qué miembros del equipo pueden ver esta página de estado.",
+							"loading": "Cargando usuarios...",
+							"error": "No se pudieron cargar los usuarios.",
+							"empty": "No hay miembros del equipo disponibles.",
+							"inactive": "Inactivo"
 						}
 					}
 				},

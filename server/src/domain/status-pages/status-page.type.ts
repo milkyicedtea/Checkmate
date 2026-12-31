@@ -9,6 +9,10 @@ import type {
 export const StatusPageTypes = ["uptime", "infrastructure"] as const;
 export type StatusPageType = (typeof StatusPageTypes)[number];
 
+export const StatusPageVisibility = ["team", "users", "public"] as const;
+export type StatusPageVisibility = (typeof StatusPageVisibility)[number];
+export const DEFAULT_STATUS_PAGE_VISIBILITY: StatusPageVisibility = "team";
+
 export const StatusPageThemes = ["refined", "modern", "bold", "editorial", "minimal"] as const;
 export type StatusPageTheme = (typeof StatusPageThemes)[number];
 export const DEFAULT_STATUS_PAGE_THEME: StatusPageTheme = "refined";

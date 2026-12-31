@@ -5,12 +5,15 @@ import { ISettingsService } from "@/domain/app-settings/app-settings.service.js"
 import { IMonitorsRepository } from "@/domain/monitors/monitor.repository.interface.js";
 import { IChecksRepository } from "@/domain/checks/check.repository.interface.js";
 import type { DailyCheckBucket } from "@/domain/checks/check.type.js";
+import { IUsersRepository } from "@/domain/users/user.repository.interface.js";
+import type { AuthenticatedUser } from "@/domain/users/user.type.js";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc.js";
 import timezone from "dayjs/plugin/timezone.js";
 import {
 	DEFAULT_STATUS_PAGE_THEME,
 	DEFAULT_STATUS_PAGE_THEME_MODE,
+	DEFAULT_STATUS_PAGE_VISIBILITY,
 	PublicStatusPagePayload,
 	STATUS_PAGE_RANGE_DAYS,
 	StatusPage,
@@ -20,19 +23,22 @@ import { AppError } from "@/utils/AppError.js";
 import { normalizeStatusPageDomain } from "@/utils/statusPageDomain.js";
 import { Monitor } from "@/domain/monitors/monitor.type.js";
 import { monitorErrors } from "@/domain/monitors/monitor.errors.js";
+import { middlewareErrors } from "@/api/middleware/middleware.errors.js";
 import { statusPageErrors } from "@/domain/status-pages/status-page.errors.js";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
+
+export type StatusPageRequester = Pick<AuthenticatedUser, "id" | "teamId" | "role">;
 
 export interface IStatusPageService {
 	createStatusPage(userId: string, teamId: string, image: Express.Multer.File | undefined, data: Partial<StatusPage>): Promise<StatusPage>;
 	getStatusPageByUrl(url: string): Promise<StatusPage>;
 	getStatusPageByCustomDomain(customDomain: string): Promise<StatusPage>;
 	getStatusPagesByTeamId(teamId: string): Promise<StatusPage[]>;
-	getPublicStatusPageByUrl(url: string, requesterTeamId: string | undefined, range: StatusPageRange): Promise<PublicStatusPagePayload>;
+	getPublicStatusPageByUrl(url: string, requester: StatusPageRequester | undefined, range: StatusPageRange): Promise<PublicStatusPagePayload>;
 	getPublicStatusPagePayload(statusPage: StatusPage, range: StatusPageRange): Promise<PublicStatusPagePayload>;
-	getPublicMonitorIncidents(url: string, monitorId: string, date: string, requesterTeamId?: string): Promise<PublicIncident[]>;
+	getPublicMonitorIncidents(url: string, monitorId: string, date: string, requester?: StatusPageRequester): Promise<PublicIncident[]>;
 	updateStatusPage(id: string, teamId: string, image: Express.Multer.File | undefined, data: Partial<StatusPage>): Promise<StatusPage>;
 
 	deleteStatusPage(statusPageId: string, teamId: string): Promise<StatusPage>;
@@ -52,7 +58,8 @@ export class StatusPageService implements IStatusPageService {
 		private settingsService: ISettingsService,
 		private monitorsRepository: IMonitorsRepository,
 		private checksRepository: IChecksRepository,
-		private incidentsRepository: IIncidentsRepository
+		private incidentsRepository: IIncidentsRepository,
+		private usersRepository: IUsersRepository
 	) {}
 
 	private assertCustomDomainAllowed = (customDomain: string | null | undefined) => {
@@ -101,6 +108,45 @@ export class StatusPageService implements IStatusPageService {
 		throw new AppError(monitorErrors.notFound, { service: SERVICE_NAME });
 	};
 
+	private normalizeVisibilityFields = async (data: Partial<StatusPage>, teamId: string): Promise<Partial<StatusPage>> => {
+		if (data.visibility === undefined) {
+			const { visibility: _visibility, allowedUserIds: _allowedUserIds, ...rest } = data;
+			return rest;
+		}
+
+		if (data.visibility !== "users") {
+			return { ...data, allowedUserIds: [] };
+		}
+
+		const allowedUserIds = [...new Set(data.allowedUserIds ?? [])];
+		if (!allowedUserIds.length) {
+			throw new AppError(statusPageErrors.usersRequired, { service: SERVICE_NAME });
+		}
+		const onTeam = await this.usersRepository.findIdsInTeam(allowedUserIds, teamId);
+		if (onTeam.length !== allowedUserIds.length) {
+			throw new AppError(statusPageErrors.invalidAllowedUsers, { service: SERVICE_NAME });
+		}
+		return { ...data, allowedUserIds };
+	};
+
+	private assertCanViewStatusPage = (statusPage: StatusPage, requester?: StatusPageRequester): void => {
+		if (statusPage.visibility === "public") {
+			return;
+		}
+		if (!requester) {
+			throw new AppError(middlewareErrors.unauthenticated, { service: SERVICE_NAME });
+		}
+		if (statusPage.teamId !== requester.teamId) {
+			throw new AppError(statusPageErrors.unpublished, { service: SERVICE_NAME });
+		}
+		if (statusPage.visibility === "users") {
+			const isTeamAdmin = requester.role.some((role) => role === "admin" || role === "superadmin");
+			if (!isTeamAdmin && !statusPage.allowedUserIds.includes(requester.id)) {
+				throw new AppError(statusPageErrors.unpublished, { service: SERVICE_NAME });
+			}
+		}
+	};
+
 	private toPublicMonitor = (monitor: Monitor, showURL: boolean) => {
 		const base = {
 			id: monitor.id,
@@ -139,7 +185,11 @@ export class StatusPageService implements IStatusPageService {
 		image: Express.Multer.File | undefined,
 		data: Partial<StatusPage>
 	): Promise<StatusPage> => {
-		const normalizedData = this.normalizeCustomDomainInput(this.normalizeInput(data));
+		const baseData = this.normalizeCustomDomainInput(this.normalizeInput(data));
+		const normalizedData = await this.normalizeVisibilityFields(
+			{ ...baseData, visibility: baseData.visibility ?? DEFAULT_STATUS_PAGE_VISIBILITY },
+			teamId
+		);
 		await this.assertMonitorsOnTeam(normalizedData, teamId);
 		const created = await this.statusPagesRepository.create(userId, teamId, image, normalizedData);
 		return this.normalizeTheme(created);
@@ -162,15 +212,11 @@ export class StatusPageService implements IStatusPageService {
 
 	getPublicStatusPageByUrl = async (
 		url: string,
-		requesterTeamId: string | undefined,
+		requester: StatusPageRequester | undefined,
 		range: StatusPageRange = "latest"
 	): Promise<PublicStatusPagePayload> => {
 		const statusPage = await this.getStatusPageByUrl(url);
-		if (!statusPage.isPublished) {
-			if (!requesterTeamId || statusPage.teamId !== requesterTeamId) {
-				throw new AppError(statusPageErrors.unpublished, { service: SERVICE_NAME });
-			}
-		}
+		this.assertCanViewStatusPage(statusPage, requester);
 		return this.getPublicStatusPagePayload(statusPage, range);
 	};
 
@@ -182,8 +228,9 @@ export class StatusPageService implements IStatusPageService {
 			recentChecks: range === "latest" ? "all" : "latestHardware",
 		});
 		const ownedIds = new Set(monitors.map((monitor) => monitor.id));
+		const { allowedUserIds: _allowedUserIds, ...publicStatusPage } = statusPage;
 		const publicPage = {
-			...statusPage,
+			...publicStatusPage,
 			monitors: statusPage.monitors.filter((id) => ownedIds.has(id)),
 			subMonitors: (statusPage.subMonitors ?? []).filter((id) => ownedIds.has(id)),
 			originalMonitors: (statusPage.originalMonitors ?? []).filter((id) => ownedIds.has(id)),
@@ -224,15 +271,9 @@ export class StatusPageService implements IStatusPageService {
 		};
 	};
 
-	getPublicMonitorIncidents = async (url: string, monitorId: string, date: string, requesterTeamId?: string): Promise<PublicIncident[]> => {
+	getPublicMonitorIncidents = async (url: string, monitorId: string, date: string, requester?: StatusPageRequester): Promise<PublicIncident[]> => {
 		const statusPage = await this.getStatusPageByUrl(url);
-
-		// Ensure the status page is public or the requester is the owner
-		if (!statusPage.isPublished) {
-			if (!requesterTeamId || statusPage.teamId !== requesterTeamId) {
-				throw new AppError(statusPageErrors.unpublished, { service: SERVICE_NAME });
-			}
-		}
+		this.assertCanViewStatusPage(statusPage, requester);
 
 		// Ensure the requested monitor actually belongs to this status page
 		if (!statusPage.monitors.includes(monitorId)) {
@@ -252,7 +293,8 @@ export class StatusPageService implements IStatusPageService {
 	};
 
 	updateStatusPage = async (id: string, teamId: string, image: Express.Multer.File | undefined, data: Partial<StatusPage>): Promise<StatusPage> => {
-		const normalizedData = this.normalizeCustomDomainInput(this.normalizeInput(data));
+		const baseData = this.normalizeCustomDomainInput(this.normalizeInput(data));
+		const normalizedData = await this.normalizeVisibilityFields(baseData, teamId);
 		await this.assertMonitorsOnTeam(normalizedData, teamId);
 		const updated = await this.statusPagesRepository.updateById(id, teamId, image, normalizedData);
 		return this.normalizeTheme(updated);

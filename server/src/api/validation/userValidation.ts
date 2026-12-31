@@ -21,12 +21,6 @@ export const editUserByIdBodyValidation = z.object({
 	role: z.array(z.enum(UserRoles)).min(1, "At least one role is required"),
 });
 
-export const editSuperadminUserByIdBodyValidation = z.object({
-	firstName: nameValidation,
-	lastName: nameValidation,
-	role: z.array(z.enum(UserRoles)).min(1, "At least one role is required"),
-});
-
 export const editUserPasswordByIdBodyValidation = z.object({
 	password: passwordValidation,
 });

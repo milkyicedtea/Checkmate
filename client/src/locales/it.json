@@ -2336,8 +2336,11 @@
 					"name": "Nome pagina di stato",
 					"url": "URL pubblico"
 				},
-				"published": "Pubblicata",
-				"unpublished": "Non pubblicata"
+				"visibility": {
+					"team": "Solo team",
+					"users": "Utenti selezionati",
+					"public": "Pubblica"
+				}
 			},
 			"title": "Pagine di stato",
 			"details": {
@@ -2348,6 +2351,15 @@
 				"notFound": {
 					"title": "Pagina di stato non trovata",
 					"description": "Questa pagina non esiste o non è pubblicata."
+				},
+				"signInRequired": {
+					"title": "Accesso richiesto",
+					"description": "Questa pagina di stato richiede l'accesso per essere visualizzata.",
+					"action": "Accedi"
+				},
+				"accessDenied": {
+					"title": "Accesso negato",
+					"description": "Non hai il permesso di visualizzare questa pagina di stato."
 				}
 			},
 			"footer": {
@@ -2360,10 +2372,33 @@
 			"form": {
 				"access": {
 					"title": "Accesso",
-					"description": "Se la tua pagina di stato è pronta, puoi contrassegnarla come pubblicata.",
+					"description": "Scegli chi può visualizzare questa pagina di stato.",
 					"option": {
-						"published": {
-							"name": "Pubblicata e visibile al pubblico"
+						"visibility": {
+							"label": "Visibilità",
+							"options": {
+								"team": {
+									"label": "Solo team",
+									"description": "Solo i membri del tuo team possono visualizzare questa pagina di stato."
+								},
+								"users": {
+									"label": "Utenti selezionati",
+									"description": "Solo gli utenti che scegli possono visualizzare questa pagina di stato."
+								},
+								"public": {
+									"label": "Pubblica",
+									"description": "Chiunque abbia il link può visualizzare questa pagina di stato."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Utenti consentiti",
+							"placeholder": "Cerca e seleziona utenti...",
+							"description": "Scegli quali membri del team possono visualizzare questa pagina di stato.",
+							"loading": "Caricamento utenti...",
+							"error": "Impossibile caricare gli utenti.",
+							"empty": "Nessun membro del team disponibile.",
+							"inactive": "Inattivo"
 						}
 					}
 				},

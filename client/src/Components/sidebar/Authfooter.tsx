@@ -10,6 +10,7 @@ import { useNavigate } from "react-router";
 import { MoreVertical, LogOut, Moon, Sun } from "lucide-react";
 import { Icon } from "@/Components/design-elements";
 import { clearAuthState } from "@/Features/Auth/authSlice.js";
+import { clearSwrCache } from "@/Utils/swrCache";
 import type { RootState } from "@/Types/state.js";
 import { setMode } from "@/Features/UI/uiSlice.js";
 import useSidebar from "@/Hooks/useSidebar";
@@ -43,6 +44,7 @@ export const AuthFooter = ({ collapsed, accountMenuItems }: AuthFooterProps) => 
 	};
 
 	const handleLogout = () => {
+		clearSwrCache();
 		dispatch(clearAuthState());
 		navigate("/login");
 	};

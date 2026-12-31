@@ -4,6 +4,7 @@ import type { StatusPage } from "@/Types/StatusPage";
 import {
 	DEFAULT_STATUS_PAGE_THEME,
 	DEFAULT_STATUS_PAGE_THEME_MODE,
+	DEFAULT_STATUS_PAGE_VISIBILITY,
 } from "@/Types/StatusPage";
 import type { Monitor } from "@/Types/Monitor";
 import { SYSTEM_TIMEZONE, toCanonicalTimezone } from "@/Utils/TimeUtils";
@@ -43,7 +44,8 @@ export const useStatusPageForm = ({
 			type: data?.type || ["uptime"],
 			color: data?.color || "#13715B",
 			monitors: data?.monitors || [],
-			isPublished: data?.isPublished ?? false,
+			visibility: data?.visibility ?? DEFAULT_STATUS_PAGE_VISIBILITY,
+			allowedUserIds: data?.allowedUserIds ?? [],
 			showCharts: data?.showCharts ?? true,
 			showUptimePercentage: data?.showUptimePercentage ?? true,
 			showAdminLoginLink: data?.showAdminLoginLink ?? false,

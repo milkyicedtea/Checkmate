@@ -2335,8 +2335,11 @@
 					"name": "Name der Statusseite",
 					"url": "Öffentliche URL"
 				},
-				"published": "Veröffentlicht",
-				"unpublished": "Unveröffentlicht"
+				"visibility": {
+					"team": "Nur Team",
+					"users": "Ausgewählte Benutzer",
+					"public": "Öffentlich"
+				}
 			},
 			"title": "Statusseiten",
 			"details": {
@@ -2347,15 +2350,47 @@
 				"notFound": {
 					"title": "Statusseite nicht gefunden",
 					"description": "Diese Seite existiert nicht oder ist nicht veröffentlicht."
+				},
+				"signInRequired": {
+					"title": "Anmeldung erforderlich",
+					"description": "Für diese Statusseite ist eine Anmeldung erforderlich.",
+					"action": "Anmelden"
+				},
+				"accessDenied": {
+					"title": "Zugriff verweigert",
+					"description": "Sie haben keine Berechtigung, diese Statusseite anzuzeigen."
 				}
 			},
 			"form": {
 				"access": {
 					"title": "Zugriff",
-					"description": "Wenn Ihre Statusseite bereit ist, können Sie sie als veröffentlicht markieren.",
+					"description": "Wählen Sie, wer diese Statusseite sehen kann.",
 					"option": {
-						"published": {
-							"name": "Veröffentlicht und öffentlich sichtbar"
+						"visibility": {
+							"label": "Sichtbarkeit",
+							"options": {
+								"team": {
+									"label": "Nur Team",
+									"description": "Nur Mitglieder Ihres Teams können diese Statusseite sehen."
+								},
+								"users": {
+									"label": "Ausgewählte Benutzer",
+									"description": "Nur von Ihnen ausgewählte Benutzer können diese Statusseite sehen."
+								},
+								"public": {
+									"label": "Öffentlich",
+									"description": "Jeder mit dem Link kann diese Statusseite sehen."
+								}
+							}
+						},
+						"allowedUsers": {
+							"label": "Erlaubte Benutzer",
+							"placeholder": "Benutzer suchen und auswählen...",
+							"description": "Wählen Sie, welche Teammitglieder diese Statusseite sehen können.",
+							"loading": "Benutzer werden geladen...",
+							"error": "Benutzer konnten nicht geladen werden.",
+							"empty": "Keine Teammitglieder verfügbar.",
+							"inactive": "Inaktiv"
 						}
 					}
 				},

@@ -56,8 +56,7 @@ const EditUserPage = () => {
 		}
 	}, [user, reset]);
 
-	const editableRoles = UserRoles.filter((role) => role !== "superadmin");
-	const roleOptions: RoleOption[] = editableRoles.map((role) => ({
+	const roleOptions: RoleOption[] = UserRoles.map((role) => ({
 		id: role,
 		name: t(`common.auth.roles.${role}`),
 	}));
@@ -66,17 +65,21 @@ const EditUserPage = () => {
 		isAdmin &&
 		userId !== currentUser?.id &&
 		!user?.role?.includes("demo") &&
-		(isSuperAdmin || user?.role?.every((r) => r !== "admin" && r !== "superadmin"));
+		!user?.role?.includes("superadmin") &&
+		(isSuperAdmin || user?.role?.every((r) => r !== "admin"));
 
 	const handleDeleteUser = async () => {
 		const result = await deleteFn(`/auth/users/${userId}`);
 		setShowDeleteDialog(false);
 		if (result) {
-			navigate("/account", { state: { tab: "team" } });
+			navigate("/account/team");
 		}
 	};
 
 	const onSubmit = async (data: EditUserFormData) => {
+		if (!isSuperAdmin) {
+			return;
+		}
 		await patch(`/auth/users/${userId}`, data);
 	};
 
@@ -98,12 +101,14 @@ const EditUserPage = () => {
 									autoComplete="given-name"
 									fieldLabel={t("common.form.name.option.firstName.label")}
 									placeholder={t("common.form.name.option.firstName.placeholder")}
+									disabled={!isSuperAdmin}
 								/>
 								<FormTextField
 									name="lastName"
 									autoComplete="family-name"
 									fieldLabel={t("common.form.name.option.lastName.label")}
 									placeholder={t("common.form.name.option.lastName.placeholder")}
+									disabled={!isSuperAdmin}
 								/>
 
 								<TextField
@@ -115,18 +120,20 @@ const EditUserPage = () => {
 							</Stack>
 						}
 					/>
-					<ConfigBox
-						title={t("pages.editUser.form.roles.title")}
-						subtitle={t("pages.editUser.form.roles.description")}
-						rightContent={
-							<FormMultiSelectField
-								name="role"
-								fieldLabel={t("common.form.role.option.role.label")}
-								display="chips"
-								options={roleOptions}
-							/>
-						}
-					/>
+					{isSuperAdmin && (
+						<ConfigBox
+							title={t("pages.editUser.form.roles.title")}
+							subtitle={t("pages.editUser.form.roles.description")}
+							rightContent={
+								<FormMultiSelectField
+									name="role"
+									fieldLabel={t("common.form.role.option.role.label")}
+									display="chips"
+									options={roleOptions}
+								/>
+							}
+						/>
+					)}
 					<Stack
 						gap={LAYOUT.XS}
 						direction="row"
@@ -143,15 +150,17 @@ const EditUserPage = () => {
 								{t("common.buttons.removeUser")}
 							</Button>
 						)}
-						<Button
-							type="submit"
-							variant="contained"
-							color="primary"
-							loading={isSaving}
-							sx={{ minWidth: 100 }}
-						>
-							{t("common.buttons.save")}
-						</Button>
+						{isSuperAdmin && (
+							<Button
+								type="submit"
+								variant="contained"
+								color="primary"
+								loading={isSaving}
+								sx={{ minWidth: 100 }}
+							>
+								{t("common.buttons.save")}
+							</Button>
+						)}
 					</Stack>
 				</Stack>
 				<DialogInput

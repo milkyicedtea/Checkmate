@@ -56,6 +56,10 @@ export const resolveStatusPageThemeMode = (
 	STATUS_PAGE_THEME_MODES.find((m) => m === value) ?? DEFAULT_STATUS_PAGE_THEME_MODE;
 export const PUBLIC_STATUS_PAGE_PREFIX = "/status/public";
 
+export const STATUS_PAGE_VISIBILITIES = ["team", "users", "public"] as const;
+export type StatusPageVisibility = (typeof STATUS_PAGE_VISIBILITIES)[number];
+export const DEFAULT_STATUS_PAGE_VISIBILITY: StatusPageVisibility = "team";
+
 export interface StatusPage {
 	id: string;
 	userId: string;
@@ -73,7 +77,8 @@ export interface StatusPage {
 		data: string;
 		contentType: string;
 	} | null;
-	isPublished: boolean;
+	visibility: StatusPageVisibility;
+	allowedUserIds: string[];
 	showCharts: boolean;
 	showUptimePercentage: boolean;
 	showAdminLoginLink: boolean;

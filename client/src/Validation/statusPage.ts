@@ -1,6 +1,10 @@
 import { z } from "zod";
 import type { FieldPath } from "react-hook-form";
-import { STATUS_PAGE_THEMES, STATUS_PAGE_THEME_MODES } from "@/Types/StatusPage";
+import {
+	STATUS_PAGE_THEMES,
+	STATUS_PAGE_THEME_MODES,
+	STATUS_PAGE_VISIBILITIES,
+} from "@/Types/StatusPage";
 import { cssReferencesExternalResource } from "@/Utils/customCss";
 import { hostnamePattern } from "@/Validation/patterns";
 
@@ -25,64 +29,75 @@ const normalizeCustomDomainInput = (raw: string | null): string | null => {
 	return withoutScheme.split("/")[0]?.split(":")[0] ?? null;
 };
 
-export const statusPageSchema = z.object({
-	companyName: z
-		.string()
-		.min(1, "Company name is required")
-		.max(100, "Company name must be at most 100 characters"),
-	url: z
-		.string()
-		.min(1, "URL is required")
-		.max(50, "URL must be at most 50 characters")
-		.regex(
-			/^[a-z0-9-]+$/,
-			"URL can only contain lowercase letters, numbers, and hyphens"
-		),
-	customDomain: z
-		.union([z.string(), z.null()])
-		.transform(normalizeCustomDomainInput)
-		.refine((domain) => domain === null || hostnamePattern.test(domain), {
-			message: "Enter a valid domain name (e.g. status.example.com)",
+export const statusPageSchema = z
+	.object({
+		companyName: z
+			.string()
+			.min(1, "Company name is required")
+			.max(100, "Company name must be at most 100 characters"),
+		url: z
+			.string()
+			.min(1, "URL is required")
+			.max(50, "URL must be at most 50 characters")
+			.regex(
+				/^[a-z0-9-]+$/,
+				"URL can only contain lowercase letters, numbers, and hyphens"
+			),
+		customDomain: z
+			.union([z.string(), z.null()])
+			.transform(normalizeCustomDomainInput)
+			.refine((domain) => domain === null || hostnamePattern.test(domain), {
+				message: "Enter a valid domain name (e.g. status.example.com)",
+			}),
+		timezone: z.string().optional(),
+		type: z
+			.array(z.enum(["uptime", "infrastructure"]))
+			.min(1, "At least one type is required"),
+		color: z.string().min(1, "Color is required").register(statusPageStepRegistry, {
+			step: 1,
 		}),
-	timezone: z.string().optional(),
-	type: z
-		.array(z.enum(["uptime", "infrastructure"]))
-		.min(1, "At least one type is required"),
-	color: z.string().min(1, "Color is required").register(statusPageStepRegistry, {
-		step: 1,
-	}),
-	monitors: z.array(z.string()).min(1, "At least one monitor is required"),
-	isPublished: z.boolean(),
-	showCharts: z.boolean().register(statusPageStepRegistry, { step: 1 }),
-	showUptimePercentage: z.boolean().register(statusPageStepRegistry, { step: 1 }),
-	showAdminLoginLink: z.boolean().register(statusPageStepRegistry, { step: 1 }),
-	showInfrastructure: z.boolean().register(statusPageStepRegistry, { step: 1 }),
-	customCSS: z
-		.string()
-		.max(100000, "Custom CSS must be at most 100000 characters")
-		.refine((css) => !cssReferencesExternalResource(css), {
-			message: "Custom CSS cannot reference external URLs or use @import",
-		})
-		.optional()
-		.register(statusPageStepRegistry, { step: 1 }),
-	theme: z
-		.enum(STATUS_PAGE_THEMES)
-		.optional()
-		.register(statusPageStepRegistry, { step: 1 }),
-	themeMode: z
-		.enum(STATUS_PAGE_THEME_MODES)
-		.optional()
-		.register(statusPageStepRegistry, { step: 1 }),
-	logo: z
-		.object({
-			data: z.string(),
-			contentType: z.string(),
-			file: z.instanceof(File).optional(),
-		})
-		.nullable()
-		.optional()
-		.register(statusPageStepRegistry, { step: 1 }),
-});
+		monitors: z.array(z.string()).min(1, "At least one monitor is required"),
+		visibility: z.enum(STATUS_PAGE_VISIBILITIES),
+		allowedUserIds: z.array(z.string()),
+		showCharts: z.boolean().register(statusPageStepRegistry, { step: 1 }),
+		showUptimePercentage: z.boolean().register(statusPageStepRegistry, { step: 1 }),
+		showAdminLoginLink: z.boolean().register(statusPageStepRegistry, { step: 1 }),
+		showInfrastructure: z.boolean().register(statusPageStepRegistry, { step: 1 }),
+		customCSS: z
+			.string()
+			.max(100000, "Custom CSS must be at most 100000 characters")
+			.refine((css) => !cssReferencesExternalResource(css), {
+				message: "Custom CSS cannot reference external URLs or use @import",
+			})
+			.optional()
+			.register(statusPageStepRegistry, { step: 1 }),
+		theme: z
+			.enum(STATUS_PAGE_THEMES)
+			.optional()
+			.register(statusPageStepRegistry, { step: 1 }),
+		themeMode: z
+			.enum(STATUS_PAGE_THEME_MODES)
+			.optional()
+			.register(statusPageStepRegistry, { step: 1 }),
+		logo: z
+			.object({
+				data: z.string(),
+				contentType: z.string(),
+				file: z.instanceof(File).optional(),
+			})
+			.nullable()
+			.optional()
+			.register(statusPageStepRegistry, { step: 1 }),
+	})
+	.superRefine((data, ctx) => {
+		if (data.visibility === "users" && data.allowedUserIds.length === 0) {
+			ctx.addIssue({
+				code: "custom",
+				path: ["allowedUserIds"],
+				message: "At least one allowed user is required",
+			});
+		}
+	});
 
 export type StatusPageFormData = z.infer<typeof statusPageSchema>;
 

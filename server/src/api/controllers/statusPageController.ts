@@ -60,14 +60,14 @@ class StatusPageController implements IStatusPageController {
 	getStatusPageByUrl: Handler = async (req, res) => {
 		const { url } = getStatusPageParamValidation.parse(req.params);
 		const { range } = getStatusPageQueryValidation.parse(req.query);
-		const data = await this.statusPageService.getPublicStatusPageByUrl(url, req.user?.teamId, range);
+		const data = await this.statusPageService.getPublicStatusPageByUrl(url, req.user, range);
 		res.json({ success: true, msg: "Status page retrieved successfully", data });
 	};
 
 	getPublicMonitorIncidents: Handler = async (req, res) => {
 		const { url, monitorId } = getPublicMonitorIncidentsParamValidation.parse(req.params);
 		const { date } = getPublicMonitorIncidentsQueryValidation.parse(req.query);
-		const incidents = await this.statusPageService.getPublicMonitorIncidents(url, monitorId, date, req.user?.teamId);
+		const incidents = await this.statusPageService.getPublicMonitorIncidents(url, monitorId, date, req.user);
 		res.json({ success: true, msg: "Incidents retrieved successfully", data: { incidents } });
 	};
 
@@ -79,7 +79,7 @@ class StatusPageController implements IStatusPageController {
 		}
 
 		const statusPage = await this.statusPageService.getStatusPageByCustomDomain(domain);
-		if (!statusPage.isPublished) {
+		if (statusPage.visibility !== "public") {
 			throw new AppError(statusPageErrors.notFound, { service: SERVICE_NAME });
 		}
 

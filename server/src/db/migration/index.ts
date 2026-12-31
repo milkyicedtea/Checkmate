@@ -20,6 +20,7 @@ import { splitNotificationAddress } from "./0018_splitNotificationAddress.js";
 import { backfillSecretFlags } from "@/db/migration/0019_backfillSecretFlags.js";
 import { backfillApiKeyRole } from "@/db/migration/0020_backfillApiKeyRole.js";
 import { migrateGrpcMonitorTlsUrls } from "@/db/migration/0021_migrateGrpcMonitorTlsUrls.js";
+import { migrateStatusPageVisibility } from "@/db/migration/0022_migrateStatusPageVisibility.js";
 
 import { withMigrationLock, type AssertLockHeld } from "@/db/migration/migrationLock.js";
 import type { ILogger } from "@/utils/logger/logger.js";
@@ -51,6 +52,7 @@ const migrations: MigrationEntry[] = [
 	{ name: "0019_backfillSecretFlags", execute: backfillSecretFlags },
 	{ name: "0020_backfillApiKeyRole", execute: backfillApiKeyRole },
 	{ name: "0021_migrateGrpcMonitorTlsUrls", execute: migrateGrpcMonitorTlsUrls },
+	{ name: "0022_migrateStatusPageVisibility", execute: migrateStatusPageVisibility },
 ];
 
 const runPendingMigrations = async (logger: ILogger, log: ILogger, assertLockHeld: AssertLockHeld) => {

@@ -52,7 +52,14 @@ import { minimalStyles } from "@/Pages/StatusPage/Status/themes/minimal/styles";
 import { LAYOUT } from "@/Utils/Theme/constants";
 
 const STATUS_PAGE_ERROR_RETRY_MS = 60_000;
-const STATUS_PAGE_MISSING_STATUSES = [401, 403, 404];
+const STATUS_PAGE_NOT_FOUND_STATUS = 404;
+const STATUS_PAGE_SIGN_IN_STATUS = 401;
+const STATUS_PAGE_ACCESS_DENIED_STATUS = 403;
+const STATUS_PAGE_TERMINAL_STATUSES = [
+	STATUS_PAGE_SIGN_IN_STATUS,
+	STATUS_PAGE_ACCESS_DENIED_STATUS,
+	STATUS_PAGE_NOT_FOUND_STATUS,
+];
 
 const THEME_CONFIGS: Record<StatusPageTheme, ThemeConfig<any>> = {
 	refined: {
@@ -136,8 +143,12 @@ const StatusPageView = () => {
 			refreshInterval: () =>
 				range === "latest" && document.visibilityState === "visible" ? 10000 : 60000,
 			refreshWhenHidden: isPublic,
-			shouldRetryOnError: isPublic,
-			onErrorRetry: (_error, _key, _config, revalidate, { retryCount }) => {
+			shouldRetryOnError: (err) =>
+				isPublic && !STATUS_PAGE_TERMINAL_STATUSES.includes(err?.response?.status),
+			onErrorRetry: (err, _key, _config, revalidate, { retryCount }) => {
+				if (!isPublic || STATUS_PAGE_TERMINAL_STATUSES.includes(err?.response?.status)) {
+					return;
+				}
 				setTimeout(() => {
 					revalidate({ retryCount });
 				}, STATUS_PAGE_ERROR_RETRY_MS);
@@ -147,17 +158,44 @@ const StatusPageView = () => {
 
 	const statusPage = data?.statusPage;
 	const monitors = data?.monitors ?? [];
+	const errorStatus = error?.response?.status;
 
-	if (!statusPage && STATUS_PAGE_MISSING_STATUSES.includes(error?.response?.status)) {
-		const notFound = (
+	const renderEmptyState = (props: {
+		title: string;
+		description: string;
+		actionText?: string;
+		actionTo?: string;
+	}) => {
+		const content = (
 			<EmptyState
 				fullscreen
-				title={t("pages.statusPages.details.notFound.title")}
-				description={t("pages.statusPages.details.notFound.description")}
+				{...props}
 			/>
 		);
-		if (isPublic) return notFound;
-		return <BasePage>{notFound}</BasePage>;
+		if (isPublic) return content;
+		return <BasePage>{content}</BasePage>;
+	};
+
+	if (errorStatus === STATUS_PAGE_NOT_FOUND_STATUS) {
+		return renderEmptyState({
+			title: t("pages.statusPages.details.notFound.title"),
+			description: t("pages.statusPages.details.notFound.description"),
+		});
+	}
+	if (errorStatus === STATUS_PAGE_SIGN_IN_STATUS) {
+		const redirectPath = `${location.pathname}${location.search}`;
+		return renderEmptyState({
+			title: t("pages.statusPages.details.signInRequired.title"),
+			description: t("pages.statusPages.details.signInRequired.description"),
+			actionText: t("pages.statusPages.details.signInRequired.action"),
+			actionTo: `/login?redirect=${encodeURIComponent(redirectPath)}`,
+		});
+	}
+	if (errorStatus === STATUS_PAGE_ACCESS_DENIED_STATUS) {
+		return renderEmptyState({
+			title: t("pages.statusPages.details.accessDenied.title"),
+			description: t("pages.statusPages.details.accessDenied.description"),
+		});
 	}
 
 	if (!statusPage && isPublic) {

@@ -69,20 +69,25 @@ describe("createStatusPageBodyValidation required booleans", () => {
 		["true", true],
 		[false, false],
 		["false", false],
-	])("accepts isPublished and showUptimePercentage as %j", (input, expected) => {
-		const parsed = createStatusPageBodyValidation.parse(baseCreateBody({ isPublished: input, showUptimePercentage: input }));
+	])("accepts showUptimePercentage as %j", (input, expected) => {
+		const parsed = createStatusPageBodyValidation.parse(baseCreateBody({ showUptimePercentage: input }));
 
-		expect(parsed.isPublished).toBe(expected);
 		expect(parsed.showUptimePercentage).toBe(expected);
 	});
 
-	it.each(["isPublished", "showUptimePercentage"])("rejects a body with no %s", (field) => {
-		const { [field]: _removed, ...body } = baseCreateBody() as Record<string, unknown>;
+	it("rejects a body with no showUptimePercentage", () => {
+		const { showUptimePercentage: _removed, ...body } = baseCreateBody() as Record<string, unknown>;
 
 		const result = createStatusPageBodyValidation.safeParse(body);
 
 		expect(result.success).toBe(false);
-		expect(result.error?.issues[0]).toMatchObject({ path: [field], message: "Expected true or false" });
+		expect(result.error?.issues[0]).toMatchObject({ path: ["showUptimePercentage"], message: "Expected true or false" });
+	});
+
+	it("strips the old isPublished field without error", () => {
+		const parsed = createStatusPageBodyValidation.parse(baseCreateBody({ isPublished: "yes" }));
+
+		expect(parsed).not.toHaveProperty("isPublished");
 	});
 
 	it("leaves the optional booleans out when they are not sent", () => {
@@ -90,6 +95,40 @@ describe("createStatusPageBodyValidation required booleans", () => {
 
 		expect(parsed.showCharts).toBeUndefined();
 		expect(parsed.showInfrastructure).toBeUndefined();
+	});
+});
+
+describe("createStatusPageBodyValidation visibility", () => {
+	it("leaves visibility undefined when omitted so update can preserve the stored value", () => {
+		const parsed = createStatusPageBodyValidation.parse(baseCreateBody());
+
+		expect(parsed.visibility).toBeUndefined();
+		expect(parsed.allowedUserIds).toBeUndefined();
+	});
+
+	it.each(["team", "users", "public"] as const)("accepts visibility %s", (visibility) => {
+		const parsed = createStatusPageBodyValidation.parse(baseCreateBody({ visibility }));
+
+		expect(parsed.visibility).toBe(visibility);
+	});
+
+	it("rejects an unknown visibility", () => {
+		const result = createStatusPageBodyValidation.safeParse(baseCreateBody({ visibility: "secret" }));
+
+		expect(result.success).toBe(false);
+	});
+
+	it("accepts allowedUserIds as object ids", () => {
+		const allowedUserIds = ["0123456789abcdef01234567"];
+		const parsed = createStatusPageBodyValidation.parse(baseCreateBody({ visibility: "users", allowedUserIds }));
+
+		expect(parsed.allowedUserIds).toEqual(allowedUserIds);
+	});
+
+	it("rejects an allowedUserIds entry that is not an object id", () => {
+		const result = createStatusPageBodyValidation.safeParse(baseCreateBody({ visibility: "users", allowedUserIds: ["user-1"] }));
+
+		expect(result.success).toBe(false);
 	});
 });
 

@@ -4,9 +4,11 @@ import {
 	DEFAULT_STATUS_PAGE_THEME,
 	DEFAULT_STATUS_PAGE_THEME_MODE,
 	DEFAULT_STATUS_PAGE_TIMEZONE,
+	DEFAULT_STATUS_PAGE_VISIBILITY,
 	StatusPageThemeModes,
 	StatusPageThemes,
 	StatusPageTypes,
+	StatusPageVisibility,
 } from "@/domain/status-pages/status-page.type.js";
 
 interface StatusPageLogoDocument {
@@ -16,11 +18,12 @@ interface StatusPageLogoDocument {
 
 type StatusPageDocumentBase = Omit<
 	StatusPage,
-	"id" | "userId" | "teamId" | "monitors" | "subMonitors" | "originalMonitors" | "logo" | "createdAt" | "updatedAt"
+	"id" | "userId" | "teamId" | "monitors" | "subMonitors" | "originalMonitors" | "allowedUserIds" | "logo" | "createdAt" | "updatedAt"
 > & {
 	monitors: Types.ObjectId[];
 	subMonitors: Types.ObjectId[];
 	originalMonitors?: Types.ObjectId[];
+	allowedUserIds: Types.ObjectId[];
 	logo?: StatusPageLogoDocument | null;
 };
 
@@ -103,9 +106,15 @@ const StatusPageSchema = new Schema<StatusPageDocument>(
 			type: logoSchema,
 			default: null,
 		},
-		isPublished: {
-			type: Boolean,
-			default: false,
+		visibility: {
+			type: String,
+			required: true,
+			enum: StatusPageVisibility,
+			default: DEFAULT_STATUS_PAGE_VISIBILITY,
+		},
+		allowedUserIds: {
+			type: [{ type: Schema.Types.ObjectId, ref: "User" }],
+			default: [],
 		},
 		showCharts: {
 			type: Boolean,
