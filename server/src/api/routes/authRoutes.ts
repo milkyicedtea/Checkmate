@@ -161,6 +161,15 @@ export const authRoutes: RouteTable<IAuthController> = {
 			params: getUserByIdParamValidation,
 		},
 		{
+			method: "get",
+			path: "/user",
+			handler: "getCurrentUser",
+			summary: "Get the currently authenticated user",
+			errors: [userErrors.notFound],
+			roles: ["admin", "superadmin", "user", "demo"],
+			response: userResponseSchema,
+		},
+		{
 			method: "patch",
 			path: "/user",
 			handler: "editUser",

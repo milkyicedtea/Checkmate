@@ -34,6 +34,7 @@ export interface IAuthController {
 	deleteUser: RequestHandler;
 	deleteUserById: RequestHandler;
 	getAllUsers: RequestHandler;
+	getCurrentUser: RequestHandler;
 	getUserById: RequestHandler;
 	editUserById: RequestHandler;
 	markNotificationsSeen: RequestHandler;
@@ -129,6 +130,13 @@ class AuthController implements IAuthController {
 	getAllUsers: Handler = async (req, res) => {
 		const allUsers = await this.userService.getAllUsers();
 		res.json({ success: true, msg: "Users retrieved successfully", data: allUsers });
+	};
+
+	getCurrentUser: Handler = async (req, res) => {
+		const userId = requireUserId(req.user?.id);
+		const actorRoles = requireUserRoles(req.user?.role);
+		const user = await this.userService.getUserById(actorRoles, userId);
+		res.json({ success: true, msg: "User retrieved successfully", data: user });
 	};
 
 	getUserById: Handler = async (req, res) => {
