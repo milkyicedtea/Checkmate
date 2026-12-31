@@ -6,6 +6,7 @@ import { OfflineBanner, EgressBanner } from "@/Components/design-elements";
 import { setServerUnreachableCallback, get } from "@/Utils/ApiClient";
 import { useGet } from "@/Hooks/UseApi";
 import type { ApiResponse } from "@/Hooks/UseApi";
+import { useCurrentUserRefresh } from "@/Hooks/useCurrentUserRefresh";
 import type { RootState } from "@/Types/state";
 import type { EgressSummary } from "@/Types/Egress";
 
@@ -20,6 +21,7 @@ interface AppLayoutProps {
 
 const AppLayout = ({ children }: AppLayoutProps) => {
 	const theme = useTheme();
+	useCurrentUserRefresh();
 	const [serverUnreachable, setServerUnreachable] = useState(false);
 	const retryIntervalRef = useRef<number | null>(null);
 	const authToken = useSelector((state: RootState) => state.auth.authToken);
