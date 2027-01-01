@@ -1,10 +1,11 @@
 import { BasePage, Tabs, Tab, TabIcon } from "@/Components/design-elements";
-import { Lock, User, Users, type LucideIcon } from "lucide-react";
+import { Lock, Shield, User, Users, type LucideIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
 import { TabProfile } from "./TabProfile";
 import { TabPassword } from "./TabPassword";
+import { TabSecurity } from "./TabSecurity";
 import { TabTeam } from "./TabTeam";
 import type { RootState } from "@/Types/state";
 import type { UserRole } from "@/Types/User";
@@ -23,6 +24,12 @@ const ACCOUNT_TABS: {
 		roles: ["user", "admin", "superadmin"],
 	},
 	{
+		key: "security",
+		labelKey: "pages.account.tabs.security",
+		icon: Shield,
+		roles: ["user", "admin", "superadmin"],
+	},
+	{
 		key: "team",
 		labelKey: "pages.account.tabs.team",
 		icon: Users,
@@ -30,7 +37,7 @@ const ACCOUNT_TABS: {
 	},
 ];
 
-type AccountTabKey = "profile" | "password" | "team";
+type AccountTabKey = "profile" | "password" | "security" | "team";
 
 interface AccountProps {
 	open?: AccountTabKey;
@@ -69,6 +76,7 @@ const Account = ({ open = "profile" }: AccountProps) => {
 			</Tabs>
 			{activeTab === "profile" && <TabProfile />}
 			{activeTab === "password" && <TabPassword />}
+			{activeTab === "security" && <TabSecurity />}
 			{activeTab === "team" && <TabTeam />}
 		</BasePage>
 	);

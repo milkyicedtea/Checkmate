@@ -26,5 +26,7 @@ export const toUserResponse = ({
 	password: _password,
 	profileImage: _profileImage,
 	passwordChangedAt: _passwordChangedAt,
+	twoFactorSecret: _twoFactorSecret,
+	twoFactorBackupCodeHashes: _twoFactorBackupCodeHashes,
 	...rest
 }: User): UserResponse => rest;

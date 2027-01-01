@@ -1,8 +1,10 @@
 import { TextLink } from "@/Components/design-elements";
 import { BaseAuthPage } from "@/Pages/Auth/components/BaseAuthPage";
+import { TwoFactorChallenge } from "@/Pages/Auth/components/TwoFactorChallenge";
 import { Button } from "@/Components/inputs";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js";
@@ -16,14 +18,16 @@ import { useSetupState } from "@/Hooks/useSetupState";
 import { getSafeRedirect } from "@/Utils/safeRedirect";
 import { clearSwrCache } from "@/Utils/swrCache";
 import type { RootState } from "@/Types/state";
+import type { LoginResponse } from "@/Types/User";
 
 const LoginPage = () => {
 	const { t } = useTranslation();
 	const dispatch = useDispatch();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
-	const { post, loading } = usePost();
+	const { post, loading } = usePost<LoginFormData, LoginResponse>();
 	const safeRedirect = getSafeRedirect(searchParams.get("redirect"));
+	const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
 	const { setupState } = useSetupState();
 	const authToken = useSelector((state: RootState) => state.auth.authToken);
@@ -53,14 +57,27 @@ const LoginPage = () => {
 		);
 	}
 
+	if (challengeToken) {
+		return (
+			<TwoFactorChallenge
+				challengeToken={challengeToken}
+				redirectTo={safeRedirect}
+			/>
+		);
+	}
+
 	const onSubmit = async (data: LoginFormData) => {
 		if (loading) return;
 
 		const result = await post("/auth/login", data);
 
-		if (result?.success) {
+		if (result?.success && result.data) {
+			if ("requiresTwoFactor" in result.data) {
+				setChallengeToken(result.data.challengeToken);
+				return;
+			}
 			clearSwrCache();
-			dispatch(setAuthState(result));
+			dispatch(setAuthState({ ...result, data: result.data }));
 			navigate(safeRedirect, { replace: true });
 		}
 	};

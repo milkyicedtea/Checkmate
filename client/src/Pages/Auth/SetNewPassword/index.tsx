@@ -1,8 +1,10 @@
 import { BulletPointCheck, TextLink } from "@/Components/design-elements";
 import { BaseAuthPage } from "@/Pages/Auth/components/BaseAuthPage";
+import { TwoFactorChallenge } from "@/Pages/Auth/components/TwoFactorChallenge";
 import { Button } from "@/Components/inputs";
 import Stack from "@mui/material/Stack";
 import { useTheme } from "@mui/material/styles";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod/dist/zod.js";
@@ -16,6 +18,7 @@ import { setAuthState } from "@/Features/Auth/authSlice";
 import { clearSwrCache } from "@/Utils/swrCache";
 import { FormTextField } from "@/Components/inputs/forms/FormTextField";
 import { LAYOUT } from "@/Utils/Theme/constants";
+import type { LoginResponse } from "@/Types/User";
 
 const SetNewPasswordPage = () => {
 	const theme = useTheme();
@@ -23,7 +26,11 @@ const SetNewPasswordPage = () => {
 	const { token } = useParams<{ token: string }>();
 	const navigate = useNavigate();
 	const dispatch = useDispatch();
-	const { post, loading } = usePost();
+	const { post, loading } = usePost<
+		{ password: string; recoveryToken?: string },
+		LoginResponse
+	>();
+	const [challengeToken, setChallengeToken] = useState<string | null>(null);
 
 	const { schema, defaults } = useSetNewPasswordForm();
 
@@ -54,12 +61,25 @@ const SetNewPasswordPage = () => {
 			recoveryToken: token,
 		});
 
-		if (result?.success) {
+		if (result?.success && result.data) {
+			if ("requiresTwoFactor" in result.data) {
+				setChallengeToken(result.data.challengeToken);
+				return;
+			}
 			clearSwrCache();
-			dispatch(setAuthState(result));
+			dispatch(setAuthState({ ...result, data: result.data }));
 			navigate("/dashboard");
 		}
 	};
+
+	if (challengeToken) {
+		return (
+			<TwoFactorChallenge
+				challengeToken={challengeToken}
+				redirectTo="/dashboard"
+			/>
+		);
+	}
 
 	return (
 		<FormProvider {...form}>

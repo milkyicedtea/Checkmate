@@ -3,6 +3,7 @@ import * as nodeCrypto from "node:crypto";
 import { EncryptionService } from "../../../src/service/encryption/encryptionService.ts";
 import { SecretsRotationService } from "../../../src/service/encryption/secretsRotationService.ts";
 import type { IMonitorsRepository } from "../../../src/domain/monitors/monitor.repository.interface.ts";
+import type { IUsersRepository } from "../../../src/domain/users/user.repository.interface.ts";
 import { createMockLogger } from "../../helpers/createMockLogger.ts";
 import { InMemoryConnectRepository } from "../../helpers/InMemoryConnectRepository.ts";
 
@@ -28,6 +29,10 @@ const setup = async (keys: Buffer[], rows: Row[], connectToken?: string, recover
 		findAllDockerTlsKeys: jest.fn(async () => rows),
 		updateDockerTlsKey: jest.fn(async () => undefined),
 	};
+	const usersRepository = {
+		findAllTwoFactorSecrets: jest.fn(async () => []),
+		updateTwoFactorSecret: jest.fn(async () => undefined),
+	};
 	const connectRepository = new InMemoryConnectRepository();
 	if (connectToken !== undefined) {
 		await connectRepository.setEnrollment({
@@ -39,8 +44,14 @@ const setup = async (keys: Buffer[], rows: Row[], connectToken?: string, recover
 	}
 	if (recoveryKey !== undefined) await connectRepository.setRecoveryKeyIfUnset(recoveryKey);
 	const logger = createMockLogger();
-	const service = new SecretsRotationService(repository as unknown as IMonitorsRepository, connectRepository, encryptionService, logger);
-	return { service, encryptionService, repository, connectRepository, logger };
+	const service = new SecretsRotationService(
+		repository as unknown as IMonitorsRepository,
+		connectRepository,
+		usersRepository as unknown as IUsersRepository,
+		encryptionService,
+		logger
+	);
+	return { service, encryptionService, repository, connectRepository, usersRepository, logger };
 };
 
 const storedConnectToken = async (connectRepository: InMemoryConnectRepository) => (await connectRepository.get()).enrollment?.token;
@@ -344,6 +355,26 @@ describe("SecretsRotationService", () => {
 				reencrypted: 0,
 				skipped: 2,
 			});
+		});
+	});
+
+	describe("two-factor secrets", () => {
+		it("re-encrypts a stored TOTP secret sealed with an old key", async () => {
+			const current = newKey();
+			const previous = newKey();
+			const stale = encryptionServiceFor([previous]);
+			const { service, encryptionService, usersRepository } = await setup([current, previous], []);
+			(usersRepository.findAllTwoFactorSecrets as jest.Mock).mockResolvedValue([
+				{ id: "user-1", twoFactorSecret: stale.encrypt("JBSWY3DPEHPK3PXP") },
+			]);
+
+			const result = await service.run();
+
+			expect(result).toEqual({ scanned: 1, reencrypted: 1, skipped: 0 });
+			expect(usersRepository.updateTwoFactorSecret).toHaveBeenCalledWith("user-1", expect.any(String));
+			const rotated = (usersRepository.updateTwoFactorSecret as jest.Mock).mock.calls[0]?.[1] as string;
+			expect(encryptionService.needsReencryption(rotated)).toBe(false);
+			expect(encryptionService.decrypt(rotated)).toBe("JBSWY3DPEHPK3PXP");
 		});
 	});
 });

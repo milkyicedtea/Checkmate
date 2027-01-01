@@ -38,6 +38,9 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 			whatsNewSeen: doc.whatsNewSeen ?? undefined,
 			notificationsSeenAt: toOptionalDateString(doc.notificationsSeenAt),
 			passwordChangedAt: toOptionalDateString(doc.passwordChangedAt),
+			twoFactorEnabled: doc.twoFactorEnabled ?? false,
+			twoFactorSecret: doc.twoFactorSecret ?? undefined,
+			twoFactorBackupCodeHashes: doc.twoFactorBackupCodeHashes ?? [],
 			createdAt: toDateString(doc.createdAt),
 			updatedAt: toDateString(doc.updatedAt),
 		};
@@ -87,6 +90,11 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 		}
 
 		return this.toResponse(user);
+	};
+
+	findByIdForAuth = async (id: string): Promise<User | null> => {
+		const user = await UserModel.findById(id).select("-profileImage");
+		return user ? this.toEntity(user) : null;
 	};
 
 	findAuthenticatedUser = async (id: string): Promise<AuthenticatedUser | null> => {
@@ -144,6 +152,18 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 		return this.toResponse(updatedUser);
 	};
 
+	consumeTwoFactorBackupCode = async (userId: string, codeHash: string): Promise<boolean> => {
+		const result = await UserModel.updateOne(
+			{ _id: userId, twoFactorBackupCodeHashes: codeHash },
+			{ $pull: { twoFactorBackupCodeHashes: codeHash } }
+		);
+		return result.modifiedCount > 0;
+	};
+
+	updateTwoFactorSecret = async (userId: string, twoFactorSecret: string): Promise<void> => {
+		await UserModel.updateOne({ _id: userId }, { $set: { twoFactorSecret } });
+	};
+
 	deleteById = async (id: string) => {
 		const deletedUser = await UserModel.findByIdAndDelete(id);
 		if (!deletedUser) {
@@ -165,6 +185,11 @@ class MongoUsersRepository extends MongoRepository implements IUsersRepository {
 	findSuperAdminIdByTeamId = async (teamId: string): Promise<string | null> => {
 		const user = await UserModel.findOne({ teamId, role: "superadmin" }, { _id: 1 }).lean();
 		return user ? toStringId(user._id) : null;
+	};
+
+	findAllTwoFactorSecrets = async (): Promise<{ id: string; twoFactorSecret: string }[]> => {
+		const users = await UserModel.find({ twoFactorSecret: { $exists: true, $ne: "" } }, { twoFactorSecret: 1 }).lean();
+		return users.flatMap((user) => (user.twoFactorSecret ? [{ id: toStringId(user._id), twoFactorSecret: user.twoFactorSecret }] : []));
 	};
 
 	hasOtherSuperAdmin = async (userId: string): Promise<boolean> => {

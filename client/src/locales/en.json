@@ -280,6 +280,7 @@
 			"accountMenu": {
 				"profile": "Profile",
 				"password": "Password",
+				"security": "Security",
 				"team": "Team"
 			},
 			"starPrompt": {
@@ -525,7 +526,39 @@
 			"tabs": {
 				"profile": "Profile",
 				"password": "Password",
+				"security": "Security",
 				"team": "Team"
+			},
+			"twoFactor": {
+				"title": "Two-factor authentication",
+				"disabledDescription": "Add an extra layer of security to your account with an authenticator app.",
+				"enabledDescription": "Two-factor authentication is enabled for your account.",
+				"start": "Enable two-factor authentication",
+				"scan": "Scan this QR code with your authenticator app, or enter the setup key manually.",
+				"qrAlt": "Two-factor authentication QR code",
+				"qrError": "Could not render the QR code. Enter the setup key manually.",
+				"manualKey": "Setup key",
+				"verify": "Verify and enable",
+				"disable": "Disable two-factor authentication",
+				"password": {
+					"label": "Current password",
+					"placeholder": "Enter your current password"
+				},
+				"code": {
+					"label": "Authentication code",
+					"placeholder": "123456 or backup code",
+					"setupPlaceholder": "123456"
+				},
+				"backupCodes": {
+					"title": "Save your backup codes",
+					"description": "Each code can be used once to sign in if you lose access to your authenticator app.",
+					"notice": "Store these codes somewhere safe. They will not be shown again.",
+					"label": "Backup codes"
+				},
+				"disableDialog": {
+					"title": "Disable two-factor authentication",
+					"description": "Confirm your password and enter an authentication or backup code to disable two-factor authentication."
+				}
 			},
 			"form": {
 				"name": {
@@ -667,6 +700,16 @@
 						"linkText": "Register here"
 					}
 				}
+			},
+			"twoFactor": {
+				"title": "Two-factor authentication",
+				"subtitle": "Enter the code from your authenticator app or a backup code",
+				"backupHint": "You can also enter one of your backup codes.",
+				"code": {
+					"label": "Authentication code",
+					"placeholder": "123456 or backup code"
+				},
+				"submit": "Verify"
 			},
 			"register": {
 				"title": "Welcome back to Checkmate!",

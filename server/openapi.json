@@ -173,6 +173,7 @@
 						"isVerified": true,
 						"role": ["admin"],
 						"teamId": "65f1c2a4d8b9e01234567890",
+						"twoFactorEnabled": false,
 						"createdAt": "2026-04-01T10:00:00.000Z",
 						"updatedAt": "2026-04-15T14:30:00.000Z"
 					},
@@ -222,6 +223,9 @@
 					"notificationsSeenAt": {
 						"type": "string"
 					},
+					"twoFactorEnabled": {
+						"type": "boolean"
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -229,7 +233,19 @@
 						"type": "string"
 					}
 				},
-				"required": ["id", "firstName", "lastName", "email", "isActive", "isVerified", "role", "teamId", "createdAt", "updatedAt"],
+				"required": [
+					"id",
+					"firstName",
+					"lastName",
+					"email",
+					"isActive",
+					"isVerified",
+					"role",
+					"teamId",
+					"twoFactorEnabled",
+					"createdAt",
+					"updatedAt"
+				],
 				"example": {
 					"id": "65f1c2a4d8b9e0123456789a",
 					"firstName": "Ada",
@@ -239,8 +255,83 @@
 					"isVerified": true,
 					"role": ["admin"],
 					"teamId": "65f1c2a4d8b9e01234567890",
+					"twoFactorEnabled": false,
 					"createdAt": "2026-04-01T10:00:00.000Z",
 					"updatedAt": "2026-04-15T14:30:00.000Z"
+				}
+			},
+			"LoginResponse": {
+				"anyOf": [
+					{
+						"$ref": "#/components/schemas/AuthPayload"
+					},
+					{
+						"$ref": "#/components/schemas/TwoFactorChallenge"
+					}
+				],
+				"example": {
+					"user": {
+						"id": "65f1c2a4d8b9e0123456789a",
+						"firstName": "Ada",
+						"lastName": "Lovelace",
+						"email": "ada@example.com",
+						"isActive": true,
+						"isVerified": true,
+						"role": ["admin"],
+						"teamId": "65f1c2a4d8b9e01234567890",
+						"twoFactorEnabled": false,
+						"createdAt": "2026-04-01T10:00:00.000Z",
+						"updatedAt": "2026-04-15T14:30:00.000Z"
+					},
+					"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+				}
+			},
+			"TwoFactorChallenge": {
+				"type": "object",
+				"properties": {
+					"requiresTwoFactor": {
+						"type": "boolean",
+						"enum": [true]
+					},
+					"challengeToken": {
+						"type": "string"
+					}
+				},
+				"required": ["requiresTwoFactor", "challengeToken"],
+				"example": {
+					"requiresTwoFactor": true,
+					"challengeToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+				}
+			},
+			"TwoFactorSetup": {
+				"type": "object",
+				"properties": {
+					"secret": {
+						"type": "string"
+					},
+					"otpauthUri": {
+						"type": "string"
+					}
+				},
+				"required": ["secret", "otpauthUri"],
+				"example": {
+					"secret": "JBSWY3DPEHPK3PXP",
+					"otpauthUri": "otpauth://totp/Checkmate:ada@example.com?..."
+				}
+			},
+			"TwoFactorEnable": {
+				"type": "object",
+				"properties": {
+					"backupCodes": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						}
+					}
+				},
+				"required": ["backupCodes"],
+				"example": {
+					"backupCodes": ["ABCD-EFGH-IJKL-MNOP"]
 				}
 			},
 			"EditedUser": {
@@ -286,6 +377,9 @@
 					"notificationsSeenAt": {
 						"type": "string"
 					},
+					"twoFactorEnabled": {
+						"type": "boolean"
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -296,7 +390,19 @@
 						"type": "string"
 					}
 				},
-				"required": ["id", "firstName", "lastName", "email", "isActive", "isVerified", "role", "teamId", "createdAt", "updatedAt"],
+				"required": [
+					"id",
+					"firstName",
+					"lastName",
+					"email",
+					"isActive",
+					"isVerified",
+					"role",
+					"teamId",
+					"twoFactorEnabled",
+					"createdAt",
+					"updatedAt"
+				],
 				"example": {
 					"id": "65f1c2a4d8b9e0123456789a",
 					"firstName": "Ada",
@@ -306,6 +412,7 @@
 					"isVerified": true,
 					"role": ["admin"],
 					"teamId": "65f1c2a4d8b9e01234567890",
+					"twoFactorEnabled": false,
 					"createdAt": "2026-04-01T10:00:00.000Z",
 					"updatedAt": "2026-04-15T14:30:00.000Z"
 				}
@@ -6248,7 +6355,7 @@
 											"type": "string"
 										},
 										"data": {
-											"$ref": "#/components/schemas/AuthPayload"
+											"$ref": "#/components/schemas/LoginResponse"
 										}
 									},
 									"required": ["success", "msg", "data"]
@@ -6266,6 +6373,7 @@
 											"isVerified": true,
 											"role": ["admin"],
 											"teamId": "65f1c2a4d8b9e01234567890",
+											"twoFactorEnabled": false,
 											"createdAt": "2026-04-01T10:00:00.000Z",
 											"updatedAt": "2026-04-15T14:30:00.000Z"
 										},
@@ -6287,6 +6395,98 @@
 					},
 					"401": {
 						"description": "Invalid credentials",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal server error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/login/2fa": {
+			"post": {
+				"tags": ["auth"],
+				"summary": "Complete login with a two-factor or backup code",
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"challengeToken": {
+										"type": "string",
+										"minLength": 1
+									},
+									"code": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 64
+									}
+								},
+								"required": ["challengeToken", "code"]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [true]
+										},
+										"msg": {
+											"type": "string"
+										},
+										"data": {
+											"$ref": "#/components/schemas/AuthPayload"
+										}
+									},
+									"required": ["success", "msg", "data"]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Invalid or expired two-factor challenge, or invalid two-factor authentication code",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -6531,7 +6731,7 @@
 											"type": "string"
 										},
 										"data": {
-											"$ref": "#/components/schemas/AuthPayload"
+											"$ref": "#/components/schemas/LoginResponse"
 										}
 									},
 									"required": ["success", "msg", "data"]
@@ -7311,6 +7511,379 @@
 					},
 					"403": {
 						"description": "Forbidden",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "User not found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal server error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/two-factor/setup": {
+			"post": {
+				"tags": ["auth"],
+				"summary": "Start two-factor authentication setup",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"password": {
+										"type": "string",
+										"minLength": 1
+									}
+								},
+								"required": ["password"]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [true]
+										},
+										"msg": {
+											"type": "string"
+										},
+										"data": {
+											"$ref": "#/components/schemas/TwoFactorSetup"
+										}
+									},
+									"required": ["success", "msg", "data"]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Unauthorized",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Forbidden, or incorrect current password",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "User not found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Two-factor authentication is already enabled",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "Two-factor authentication requires ENCRYPTION_KEY set on the server",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal server error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/two-factor/enable": {
+			"post": {
+				"tags": ["auth"],
+				"summary": "Enable two-factor authentication and generate backup codes",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"code": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 64
+									}
+								},
+								"required": ["code"]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [true]
+										},
+										"msg": {
+											"type": "string"
+										},
+										"data": {
+											"$ref": "#/components/schemas/TwoFactorEnable"
+										}
+									},
+									"required": ["success", "msg", "data"]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request, or two-factor authentication setup has not been started",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Unauthorized, or invalid two-factor authentication code",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Forbidden",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "User not found",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "Two-factor authentication is already enabled",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"429": {
+						"description": "Too many requests",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal server error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/auth/two-factor/disable": {
+			"post": {
+				"tags": ["auth"],
+				"summary": "Disable two-factor authentication",
+				"security": [
+					{
+						"bearerAuth": []
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"password": {
+										"type": "string",
+										"minLength": 1
+									},
+									"code": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 64
+									}
+								},
+								"required": ["password", "code"]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"success": {
+											"type": "boolean",
+											"enum": [true]
+										},
+										"msg": {
+											"type": "string"
+										}
+									},
+									"required": ["success", "msg"]
+								},
+								"example": {
+									"success": true,
+									"msg": "OK"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Invalid request, or two-factor authentication is not enabled",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"401": {
+						"description": "Unauthorized, or invalid two-factor authentication code",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/Error"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "Forbidden, or incorrect current password",
 						"content": {
 							"application/json": {
 								"schema": {

@@ -9,6 +9,10 @@ import {
 	recoveryValidation,
 	recoveryTokenBodyValidation,
 	newPasswordValidation,
+	twoFactorChallengeValidation,
+	twoFactorCodeValidation,
+	twoFactorSetupValidation,
+	twoFactorDisableValidation,
 } from "@/api/validation/authValidation.js";
 
 import {
@@ -25,6 +29,10 @@ export interface IAuthController {
 	registerUser: RequestHandler;
 	createUser: RequestHandler;
 	loginUser: RequestHandler;
+	loginWithTwoFactor: RequestHandler;
+	setupTwoFactor: RequestHandler;
+	enableTwoFactor: RequestHandler;
+	disableTwoFactor: RequestHandler;
 	editUser: RequestHandler;
 	checkSuperadminExists: RequestHandler;
 	requestRecovery: RequestHandler;
@@ -66,9 +74,35 @@ class AuthController implements IAuthController {
 
 	loginUser: Handler = async (req, res) => {
 		const { email, password } = loginValidation.parse(req.body);
-		const { user, token } = await this.userService.loginUser(email, password);
-		const data = { user, token };
+		const data = await this.userService.loginUser(email, password);
 		res.json({ success: true, msg: "User logged in successfully", data });
+	};
+
+	loginWithTwoFactor: Handler = async (req, res) => {
+		const { challengeToken, code } = twoFactorChallengeValidation.parse(req.body);
+		const data = await this.userService.loginWithTwoFactor(challengeToken, code);
+		res.json({ success: true, msg: "Two-factor authentication verified", data });
+	};
+
+	setupTwoFactor: Handler = async (req, res) => {
+		const userId = requireUserId(req.user?.id);
+		const { password } = twoFactorSetupValidation.parse(req.body);
+		const data = await this.userService.setupTwoFactor(userId, password);
+		res.json({ success: true, msg: "Two-factor authentication setup started", data });
+	};
+
+	enableTwoFactor: Handler = async (req, res) => {
+		const userId = requireUserId(req.user?.id);
+		const { code } = twoFactorCodeValidation.parse(req.body);
+		const data = await this.userService.enableTwoFactor(userId, code);
+		res.json({ success: true, msg: "Two-factor authentication enabled", data });
+	};
+
+	disableTwoFactor: Handler = async (req, res) => {
+		const userId = requireUserId(req.user?.id);
+		const { password, code } = twoFactorDisableValidation.parse(req.body);
+		await this.userService.disableTwoFactor(userId, password, code);
+		res.json({ success: true, msg: "Two-factor authentication disabled" });
 	};
 
 	editUser: Handler = async (req, res) => {
@@ -99,8 +133,8 @@ class AuthController implements IAuthController {
 
 	resetPassword: Handler = async (req, res) => {
 		const { password, recoveryToken } = newPasswordValidation.parse(req.body);
-		const { user, token } = await this.userService.resetPassword(password, recoveryToken);
-		res.json({ success: true, msg: "Password has been reset successfully", data: { user, token } });
+		const data = await this.userService.resetPassword(password, recoveryToken);
+		res.json({ success: true, msg: "Password has been reset successfully", data });
 	};
 
 	deleteUser: Handler = async (req, res) => {

@@ -48,6 +48,9 @@ const UserSchema = new Schema<UserDocument>(
 		whatsNewSeen: { type: String },
 		notificationsSeenAt: { type: Date },
 		passwordChangedAt: { type: Date },
+		twoFactorEnabled: { type: Boolean, default: false },
+		twoFactorSecret: { type: String },
+		twoFactorBackupCodeHashes: { type: [String], default: [] },
 	},
 	{ timestamps: true }
 );

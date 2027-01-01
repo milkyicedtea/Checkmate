@@ -13,6 +13,7 @@ import {
 	Settings,
 	User,
 	Lock,
+	Shield,
 	Users,
 	Container,
 	LayoutDashboard,
@@ -149,6 +150,12 @@ export const getAccountMenu = (
 			name: t("components.sidebar.accountMenu.password"),
 			path: "account/password",
 			icon: <Icon icon={Lock} />,
+			roles: ["user", "admin", "superadmin"],
+		},
+		{
+			name: t("components.sidebar.accountMenu.security"),
+			path: "account/security",
+			icon: <Icon icon={Shield} />,
 			roles: ["user", "admin", "superadmin"],
 		},
 		{

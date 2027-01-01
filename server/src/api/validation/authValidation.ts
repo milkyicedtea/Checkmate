@@ -12,6 +12,24 @@ export const loginValidation = z.object({
 	password: z.string().min(1, "Password is required"),
 });
 
+export const twoFactorChallengeValidation = z.object({
+	challengeToken: z.string().min(1, "Challenge token is required"),
+	code: z.string().trim().min(1, "Authentication code is required").max(64),
+});
+
+export const twoFactorCodeValidation = z.object({
+	code: z.string().trim().min(1, "Authentication code is required").max(64),
+});
+
+export const twoFactorSetupValidation = z.object({
+	password: z.string().min(1, "Password is required"),
+});
+
+export const twoFactorDisableValidation = z.object({
+	password: z.string().min(1, "Password is required"),
+	code: z.string().trim().min(1, "Authentication code is required").max(64),
+});
+
 export const registrationBodyValidation = z.object({
 	firstName: nameValidation,
 	lastName: nameValidation,
@@ -60,5 +78,29 @@ export const authPayloadResponseSchema = z
 		token: z.string().optional(),
 	})
 	.meta({ id: "AuthPayload", example: { user: userExample, token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." } });
+
+export const twoFactorChallengeResponseSchema = z
+	.object({
+		requiresTwoFactor: z.literal(true),
+		challengeToken: z.string(),
+	})
+	.meta({ id: "TwoFactorChallenge", example: { requiresTwoFactor: true, challengeToken: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." } });
+
+export const loginResponseSchema = z
+	.union([authPayloadResponseSchema, twoFactorChallengeResponseSchema])
+	.meta({ id: "LoginResponse", example: { user: userExample, token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." } });
+
+export const twoFactorSetupResponseSchema = z
+	.object({
+		secret: z.string(),
+		otpauthUri: z.string(),
+	})
+	.meta({ id: "TwoFactorSetup", example: { secret: "JBSWY3DPEHPK3PXP", otpauthUri: "otpauth://totp/Checkmate:ada@example.com?..." } });
+
+export const twoFactorEnableResponseSchema = z
+	.object({
+		backupCodes: z.array(z.string()),
+	})
+	.meta({ id: "TwoFactorEnable", example: { backupCodes: ["ABCD-EFGH-IJKL-MNOP"] } });
 
 export const superadminExistsResponseSchema = z.object({ superAdminExists: z.boolean(), setupTokenRequired: z.boolean() });

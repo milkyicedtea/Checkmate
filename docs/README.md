@@ -12,6 +12,7 @@ Welcome to the Checkmate documentation. This directory contains guides and refer
 ### Features & Security
 
 - **[Status Page Visibility and Access](./status-pages.md)** - Visibility modes, access rules, caching, and rate limits
+- **[Two-Factor Authentication](./two-factor.md)** - TOTP setup, backup codes, login challenges, and `ENCRYPTION_KEY` requirements
 
 ## Docker Configuration
 
