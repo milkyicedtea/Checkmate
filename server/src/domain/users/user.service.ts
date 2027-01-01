@@ -13,10 +13,23 @@ import { EnvConfig, ISettingsService } from "@/domain/app-settings/app-settings.
 import { ILogger } from "@/utils/logger/logger.js";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
+import type { IEncryptionService } from "@/service/encryption/encryptionService.js";
+import { twoFactorErrors } from "@/domain/two-factor/two-factor.errors.js";
+import {
+	buildOtpAuthUri,
+	generateBackupCodes,
+	generateTotpSecret,
+	hashBackupCode,
+	TWO_FACTOR_CHALLENGE_PURPOSE,
+	TWO_FACTOR_CHALLENGE_TTL,
+	verifyTotpCode,
+} from "@/domain/two-factor/two-factor.js";
 type CryptoType = typeof crypto;
 type JwtType = typeof jwt;
 const SERVICE_NAME = "userService";
 const UNKNOWN_USER_PASSWORD = "unknown-user-password";
+
+export type LoginResponse = { user: UserResponse; token: string } | { requiresTwoFactor: true; challengeToken: string };
 
 export interface IUserService {
 	issueToken(payload: Partial<User>, appSettings: EnvConfig): string;
@@ -27,7 +40,11 @@ export interface IUserService {
 		file: Express.Multer.File | null
 	): Promise<{ user: UserResponse; token: string }>;
 	createUser(userData: Partial<User>, teamId: string, actorRoles: UserRole[], file: Express.Multer.File | null): Promise<UserResponse>;
-	loginUser(email: string, password: string): Promise<{ user: UserResponse; token: string }>;
+	loginUser(email: string, password: string): Promise<LoginResponse>;
+	loginWithTwoFactor(challengeToken: string, code: string): Promise<{ user: UserResponse; token: string }>;
+	setupTwoFactor(userId: string, password: string): Promise<{ secret: string; otpauthUri: string }>;
+	enableTwoFactor(userId: string, code: string): Promise<{ backupCodes: string[] }>;
+	disableTwoFactor(userId: string, password: string, code: string): Promise<void>;
 	editUser(
 		updates: Partial<User & { newPassword?: string; deleteProfileImage?: boolean }>,
 		file: Express.Multer.File | null,
@@ -38,7 +55,7 @@ export interface IUserService {
 	getSetupState(): Promise<{ superAdminExists: boolean; setupTokenRequired: boolean }>;
 	requestRecovery(email: string): Promise<void>;
 	validateRecovery(recoveryToken: string): Promise<void>;
-	resetPassword(password: string, recoveryToken: string): Promise<{ user: UserResponse; token: string }>;
+	resetPassword(password: string, recoveryToken: string): Promise<LoginResponse>;
 	deleteUser(params: { userId: string; roles: UserRole[] }): Promise<void>;
 	deleteUserById(params: { actorId: string; actorTeamId: string; actorRoles: UserRole[]; targetUserId: string }): Promise<void>;
 	getAllUsers(): Promise<UserResponse[]>;
@@ -74,6 +91,7 @@ export class UserService implements IUserService {
 	private logger: ILogger;
 	private jwt: JwtType;
 	private crypto: CryptoType;
+	private encryptionService: IEncryptionService;
 	private usersRepository: IUsersRepository;
 	private invitesRepository: IInvitesRepository;
 	private recoveryTokensRepository: IRecoveryTokensRepository;
@@ -86,6 +104,7 @@ export class UserService implements IUserService {
 		settingsService,
 		logger,
 		jwt,
+		encryptionService,
 		usersRepository,
 		invitesRepository,
 		recoveryTokensRepository,
@@ -97,6 +116,7 @@ export class UserService implements IUserService {
 		settingsService: ISettingsService;
 		logger: ILogger;
 		jwt: JwtType;
+		encryptionService: IEncryptionService;
 		usersRepository: IUsersRepository;
 		invitesRepository: IInvitesRepository;
 		recoveryTokensRepository: IRecoveryTokensRepository;
@@ -108,6 +128,7 @@ export class UserService implements IUserService {
 		this.logger = logger.child({ service: SERVICE_NAME });
 		this.jwt = jwt;
 		this.crypto = crypto;
+		this.encryptionService = encryptionService;
 		this.usersRepository = usersRepository;
 		this.invitesRepository = invitesRepository;
 		this.recoveryTokensRepository = recoveryTokensRepository;
@@ -222,7 +243,7 @@ export class UserService implements IUserService {
 		return newUser;
 	};
 
-	loginUser = async (email: string, password: string) => {
+	loginUser = async (email: string, password: string): Promise<LoginResponse> => {
 		const user = await this.usersRepository.findByEmailOrNull(email);
 		const passwordHash = user?.password ?? this.getUnknownUserPasswordHash();
 		const match = await bcrypt.compare(password, passwordHash);
@@ -231,12 +252,134 @@ export class UserService implements IUserService {
 			throw new AppError(userErrors.invalidCredentials, { service: SERVICE_NAME });
 		}
 
-		const userResponse = toUserResponse(user);
+		return this.createLoginResponse(user);
+	};
 
-		// Happy path, return token
+	private createLoginResponse = async (user: User): Promise<LoginResponse> => {
+		const userResponse = toUserResponse(user);
 		const appSettings = await this.settingsService.getSettings();
+		if (user.twoFactorEnabled) {
+			if (!user.twoFactorSecret) {
+				throw new AppError(internalError, { message: "Two-factor authentication is enabled without a secret", service: SERVICE_NAME });
+			}
+			const challengeToken = this.jwt.sign({ id: user.id, purpose: TWO_FACTOR_CHALLENGE_PURPOSE }, appSettings.jwtSecret, {
+				expiresIn: TWO_FACTOR_CHALLENGE_TTL,
+			});
+			return { requiresTwoFactor: true, challengeToken };
+		}
+
 		const token = this.issueToken({ ...userResponse, avatarImage: "" }, appSettings);
 		return { user: userResponse, token };
+	};
+
+	private challengeUserId = (challengeToken: string): string => {
+		let decoded: unknown;
+		try {
+			decoded = this.jwt.verify(challengeToken, this.settingsService.getSettings().jwtSecret);
+		} catch {
+			throw new AppError(twoFactorErrors.invalidTwoFactorChallenge, { service: SERVICE_NAME });
+		}
+		if (
+			typeof decoded !== "object" ||
+			decoded === null ||
+			!("id" in decoded) ||
+			typeof decoded.id !== "string" ||
+			!("purpose" in decoded) ||
+			decoded.purpose !== TWO_FACTOR_CHALLENGE_PURPOSE
+		) {
+			throw new AppError(twoFactorErrors.invalidTwoFactorChallenge, { service: SERVICE_NAME });
+		}
+		return decoded.id;
+	};
+
+	private hasValidTwoFactorCode = (user: User, code: string): boolean => {
+		if (!user.twoFactorSecret) return false;
+		const secret = this.encryptionService.decrypt(user.twoFactorSecret);
+		if (verifyTotpCode(this.crypto, secret, code)) return true;
+		const backupCodeHash = hashBackupCode(this.crypto, code);
+		return (user.twoFactorBackupCodeHashes ?? []).includes(backupCodeHash);
+	};
+
+	loginWithTwoFactor = async (challengeToken: string, code: string): Promise<{ user: UserResponse; token: string }> => {
+		const userId = this.challengeUserId(challengeToken);
+		const user = await this.usersRepository.findByIdForAuth(userId);
+		if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+			throw new AppError(twoFactorErrors.invalidTwoFactorChallenge, { service: SERVICE_NAME });
+		}
+
+		const secret = this.encryptionService.decrypt(user.twoFactorSecret);
+		if (!verifyTotpCode(this.crypto, secret, code)) {
+			const consumed = await this.usersRepository.consumeTwoFactorBackupCode(user.id, hashBackupCode(this.crypto, code));
+			if (!consumed) {
+				throw new AppError(twoFactorErrors.invalidTwoFactorCode, { service: SERVICE_NAME });
+			}
+		}
+
+		const userResponse = toUserResponse(user);
+		const token = this.issueToken({ ...userResponse, avatarImage: "" }, await this.settingsService.getSettings());
+		return { user: userResponse, token };
+	};
+
+	setupTwoFactor = async (userId: string, password: string): Promise<{ secret: string; otpauthUri: string }> => {
+		if (!this.encryptionService.isConfigured()) {
+			throw new AppError(twoFactorErrors.twoFactorEncryptionRequired, { service: SERVICE_NAME });
+		}
+		const user = await this.usersRepository.findByIdForAuth(userId);
+		if (!user) {
+			throw new AppError(userErrors.notFound, { service: SERVICE_NAME });
+		}
+		if (!(await bcrypt.compare(password, user.password))) {
+			throw new AppError(userErrors.incorrectCurrentPassword, { service: SERVICE_NAME });
+		}
+		if (user.twoFactorEnabled) {
+			throw new AppError(twoFactorErrors.twoFactorAlreadyEnabled, { service: SERVICE_NAME });
+		}
+
+		const secret = generateTotpSecret(this.crypto);
+		const encryptedSecret = this.encryptionService.encrypt(secret);
+		await this.usersRepository.updateById(userId, { twoFactorSecret: encryptedSecret, twoFactorEnabled: false, twoFactorBackupCodeHashes: [] }, null);
+		return { secret, otpauthUri: buildOtpAuthUri(user.email, secret) };
+	};
+
+	enableTwoFactor = async (userId: string, code: string): Promise<{ backupCodes: string[] }> => {
+		const user = await this.usersRepository.findByIdForAuth(userId);
+		if (!user) {
+			throw new AppError(userErrors.notFound, { service: SERVICE_NAME });
+		}
+		if (user.twoFactorEnabled) {
+			throw new AppError(twoFactorErrors.twoFactorAlreadyEnabled, { service: SERVICE_NAME });
+		}
+		if (!user.twoFactorSecret) {
+			throw new AppError(twoFactorErrors.twoFactorSetupRequired, { service: SERVICE_NAME });
+		}
+
+		const secret = this.encryptionService.decrypt(user.twoFactorSecret);
+		if (!verifyTotpCode(this.crypto, secret, code)) {
+			throw new AppError(twoFactorErrors.invalidTwoFactorCode, { service: SERVICE_NAME });
+		}
+
+		const backupCodes = generateBackupCodes(this.crypto);
+		const backupCodeHashes = backupCodes.map((backupCode) => hashBackupCode(this.crypto, backupCode));
+		await this.usersRepository.updateById(userId, { twoFactorEnabled: true, twoFactorBackupCodeHashes: backupCodeHashes }, null);
+		return { backupCodes };
+	};
+
+	disableTwoFactor = async (userId: string, password: string, code: string): Promise<void> => {
+		const user = await this.usersRepository.findByIdForAuth(userId);
+		if (!user) {
+			throw new AppError(userErrors.notFound, { service: SERVICE_NAME });
+		}
+		if (!user.twoFactorEnabled) {
+			throw new AppError(twoFactorErrors.twoFactorNotEnabled, { service: SERVICE_NAME });
+		}
+		if (!(await bcrypt.compare(password, user.password))) {
+			throw new AppError(userErrors.incorrectCurrentPassword, { service: SERVICE_NAME });
+		}
+		if (!this.hasValidTwoFactorCode(user, code)) {
+			throw new AppError(twoFactorErrors.invalidTwoFactorCode, { service: SERVICE_NAME });
+		}
+
+		await this.usersRepository.updateById(userId, { twoFactorEnabled: false, twoFactorSecret: "", twoFactorBackupCodeHashes: [] }, null);
 	};
 
 	editUser = async (
@@ -328,10 +471,7 @@ export class UserService implements IUserService {
 		await this.usersRepository.updateById(existingUser.id, this.newPasswordPatch(password), null);
 		await this.recoveryTokensRepository.deleteManyByEmail(existingUser.email);
 
-		const userResponse = toUserResponse(existingUser);
-		const token = this.issueToken(userResponse, await this.settingsService.getSettings());
-
-		return { user: userResponse, token };
+		return this.createLoginResponse(existingUser);
 	};
 
 	deleteUser = async ({ userId, roles }: { userId: string; roles: UserRole[] }) => {

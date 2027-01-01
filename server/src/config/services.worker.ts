@@ -83,6 +83,7 @@ export const buildWorker = async (shared: SharedServices, envSettings: EnvConfig
 		proxiesRepository,
 		connectRepository,
 		settingsRepository,
+		usersRepository,
 	} = shared;
 
 	// ***********************
@@ -213,7 +214,7 @@ export const buildWorker = async (shared: SharedServices, envSettings: EnvConfig
 
 	await worker.init();
 
-	const secretsRotationService = new SecretsRotationService(monitorsRepository, connectRepository, encryptionService, logger);
+	const secretsRotationService = new SecretsRotationService(monitorsRepository, connectRepository, usersRepository, encryptionService, logger);
 	const log = logger.child({ service: "WorkerServices" }); // this function's own lines; services above get the root logger
 	try {
 		const result = await secretsRotationService.run();

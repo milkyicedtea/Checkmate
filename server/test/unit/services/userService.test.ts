@@ -4,6 +4,7 @@ import { UserService } from "../../../src/domain/users/user.service.ts";
 import { userErrors } from "../../../src/domain/users/user.errors.ts";
 import { emailErrors } from "../../../src/service/email.errors.ts";
 import { AppError } from "../../../src/utils/AppError.ts";
+import { twoFactorErrors } from "../../../src/domain/two-factor/two-factor.errors.ts";
 import { createMockLogger } from "../../helpers/createMockLogger.ts";
 import { toUserResponse, type User, type UserRole } from "../../../src/domain/users/user.type.ts";
 
@@ -19,6 +20,7 @@ const makeUser = (overrides?: Partial<User>): User => ({
 	isVerified: true,
 	role: ["user"] as UserRole[],
 	teamId: "team-1",
+	twoFactorEnabled: false,
 	createdAt: "2026-01-01T00:00:00Z",
 	updatedAt: "2026-01-01T00:00:00Z",
 	...overrides,
@@ -43,8 +45,10 @@ const createService = (overrides?: Record<string, unknown>) => {
 		findByEmail: jest.fn().mockResolvedValue(makeUser()),
 		findByEmailOrNull: jest.fn().mockResolvedValue(makeUser()),
 		findById: jest.fn().mockResolvedValue(makeUserResponse()),
+		findByIdForAuth: jest.fn().mockResolvedValue(makeUser()),
 		findAll: jest.fn().mockResolvedValue([makeUserResponse()]),
 		updateById: jest.fn().mockResolvedValue(makeUserResponse()),
+		consumeTwoFactorBackupCode: jest.fn().mockResolvedValue(false),
 		deleteById: jest.fn().mockResolvedValue(makeUser()),
 		findSuperAdmin: jest.fn().mockResolvedValue(true),
 		hasOtherSuperAdmin: jest.fn().mockResolvedValue(true),
@@ -77,6 +81,11 @@ const createService = (overrides?: Record<string, unknown>) => {
 	const cryptoMock = {
 		randomBytes: jest.fn().mockReturnValue({ toString: () => "random-hex-secret" }),
 	};
+	const encryptionService = {
+		isConfigured: jest.fn().mockReturnValue(true),
+		encrypt: jest.fn().mockImplementation((plaintext: string) => `encrypted:${plaintext}`),
+		decrypt: jest.fn().mockImplementation((ciphertext: string) => ciphertext.replace(/^encrypted:/, "")),
+	};
 
 	const defaults = {
 		logger,
@@ -89,6 +98,7 @@ const createService = (overrides?: Record<string, unknown>) => {
 		settingsService,
 		jwt: jwtMock,
 		crypto: cryptoMock,
+		encryptionService,
 		...overrides,
 	};
 
@@ -909,6 +919,59 @@ describe("UserService", () => {
 			jest.useRealTimers();
 			expect(usersRepository.updateById).toHaveBeenCalledWith("user-1", { notificationsSeenAt: "2026-12-05T10:15:30.000Z" });
 			expect(result).toEqual(updated);
+		});
+	});
+
+	describe("two-factor authentication", () => {
+		it("returns a challenge instead of a session token when 2FA is enabled", async () => {
+			const { service, usersRepository, jwt } = createService();
+			const bcrypt = await import("bcryptjs");
+			const hashed = bcrypt.hashSync("correct-password", 10);
+			(usersRepository.findByEmailOrNull as jest.Mock).mockResolvedValue(
+				makeUser({ password: hashed, twoFactorEnabled: true, twoFactorSecret: "encrypted:secret" })
+			);
+
+			const result = await service.loginUser("test@example.com", "correct-password");
+
+			expect(result).toEqual({ requiresTwoFactor: true, challengeToken: "jwt-token-123" });
+			expect(jwt.sign).toHaveBeenCalledWith({ id: "user-1", purpose: "twoFactor" }, "test-secret", { expiresIn: "5m" });
+		});
+
+		it("preserves the 2FA challenge after password recovery", async () => {
+			const { service, usersRepository } = createService();
+			(usersRepository.findByEmail as jest.Mock).mockResolvedValue(
+				makeUser({ password: "$2a$10$differenthash", twoFactorEnabled: true, twoFactorSecret: "encrypted:secret" })
+			);
+
+			const result = await service.resetPassword("new-password", "recovery-token-123");
+
+			expect(result).toEqual({ requiresTwoFactor: true, challengeToken: "jwt-token-123" });
+		});
+
+		it("stores an encrypted TOTP secret during setup", async () => {
+			const { service, usersRepository } = createService({ crypto });
+			const bcrypt = await import("bcryptjs");
+			const hashed = bcrypt.hashSync("correct-password", 10);
+			(usersRepository.findByIdForAuth as jest.Mock).mockResolvedValue(makeUser({ password: hashed }));
+
+			const result = await service.setupTwoFactor("user-1", "correct-password");
+
+			expect(result.secret).toMatch(/^[A-Z2-7]{32}$/);
+			expect(result.otpauthUri).toContain(`secret=${result.secret}`);
+			expect(usersRepository.updateById).toHaveBeenCalledWith(
+				"user-1",
+				{ twoFactorSecret: `encrypted:${result.secret}`, twoFactorEnabled: false, twoFactorBackupCodeHashes: [] },
+				null
+			);
+		});
+
+		it("refuses setup when no encryption key is configured", async () => {
+			const { service, encryptionService } = createService();
+			(encryptionService.isConfigured as jest.Mock).mockReturnValue(false);
+
+			await expect(service.setupTwoFactor("user-1", "correct-password")).rejects.toMatchObject({
+				definition: twoFactorErrors.twoFactorEncryptionRequired,
+			});
 		});
 	});
 });

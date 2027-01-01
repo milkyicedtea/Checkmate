@@ -30,6 +30,7 @@ export interface User {
 	teamId: string;
 	checkTTL?: number;
 	whatsNewSeen?: string;
+	twoFactorEnabled?: boolean;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -42,4 +43,20 @@ export interface SetupState {
 export interface AuthResponse {
 	user: User;
 	token: string;
+}
+
+export interface TwoFactorChallengeResponse {
+	requiresTwoFactor: true;
+	challengeToken: string;
+}
+
+export type LoginResponse = AuthResponse | TwoFactorChallengeResponse;
+
+export interface TwoFactorSetupResponse {
+	secret: string;
+	otpauthUri: string;
+}
+
+export interface TwoFactorEnableResponse {
+	backupCodes: string[];
 }

@@ -81,6 +81,7 @@ export const buildApi = (shared: SharedServices, jobScheduler: IJobScheduler): A
 		settingsService,
 		logger,
 		jwt,
+		encryptionService,
 		usersRepository,
 		invitesRepository,
 		recoveryTokensRepository,

@@ -1,5 +1,6 @@
 import { IConnectRepository } from "@/domain/connect/connect.repository.interface.js";
 import { IMonitorsRepository } from "@/domain/monitors/monitor.repository.interface.js";
+import { IUsersRepository } from "@/domain/users/user.repository.interface.js";
 import { IEncryptionService } from "@/service/encryption/encryptionService.js";
 import { ILogger } from "@/utils/logger/logger.js";
 
@@ -17,6 +18,7 @@ export class SecretsRotationService implements ISecretsRotationService {
 	constructor(
 		private monitorsRepository: IMonitorsRepository,
 		private connectRepository: IConnectRepository,
+		private usersRepository: IUsersRepository,
 		private encryptionService: IEncryptionService,
 		logger: ILogger
 	) {
@@ -50,6 +52,32 @@ export class SecretsRotationService implements ISecretsRotationService {
 			}
 		}
 		this.logger.info({ reencrypted: result.reencrypted, skipped: result.skipped, scanned: result.scanned }, "Docker TLS key rotation complete");
+		return result;
+	};
+
+	private rotateTwoFactorSecrets = async () => {
+		const rows = await this.usersRepository.findAllTwoFactorSecrets();
+		const result = { scanned: rows.length, reencrypted: 0, skipped: 0 };
+		if (rows.length === 0) return result;
+
+		if (!this.encryptionService.isConfigured()) {
+			this.logger.warn("Users have stored two-factor secrets but ENCRYPTION_KEY is not set; 2FA won't work until it is");
+			result.skipped = rows.length;
+			return result;
+		}
+
+		for (const row of rows) {
+			try {
+				if (!this.encryptionService.needsReencryption(row.twoFactorSecret)) continue;
+				const plainText = this.encryptionService.decrypt(row.twoFactorSecret);
+				await this.usersRepository.updateTwoFactorSecret(row.id, this.encryptionService.encrypt(plainText));
+				result.reencrypted += 1;
+			} catch (error: unknown) {
+				result.skipped += 1;
+				this.logger.warn({ err: error, userId: row.id }, "Could not re-encrypt two-factor secret for user");
+			}
+		}
+		this.logger.info({ reencrypted: result.reencrypted, skipped: result.skipped, scanned: result.scanned }, "Two-factor secret rotation complete");
 		return result;
 	};
 
@@ -94,10 +122,11 @@ export class SecretsRotationService implements ISecretsRotationService {
 	run = async () => {
 		const dockerRotationResult = await this.rotateDockerTlsKeys();
 		const connectRotationResult = await this.rotateConnectSecrets();
+		const twoFactorRotationResult = await this.rotateTwoFactorSecrets();
 		return {
-			scanned: dockerRotationResult.scanned + connectRotationResult.scanned,
-			reencrypted: dockerRotationResult.reencrypted + connectRotationResult.reencrypted,
-			skipped: dockerRotationResult.skipped + connectRotationResult.skipped,
+			scanned: dockerRotationResult.scanned + connectRotationResult.scanned + twoFactorRotationResult.scanned,
+			reencrypted: dockerRotationResult.reencrypted + connectRotationResult.reencrypted + twoFactorRotationResult.reencrypted,
+			skipped: dockerRotationResult.skipped + connectRotationResult.skipped + twoFactorRotationResult.skipped,
 		};
 	};
 }

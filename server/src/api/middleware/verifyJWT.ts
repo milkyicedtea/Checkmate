@@ -7,11 +7,12 @@ import type { ISettingsService } from "@/domain/app-settings/app-settings.servic
 import type { AuthenticatedUser } from "@/domain/users/user.type.js";
 import type { IUsersRepository } from "@/domain/users/user.repository.interface.js";
 import { API_KEY_PREFIX } from "@/domain/api-keys/api-key.type.js";
+import { TWO_FACTOR_CHALLENGE_PURPOSE } from "@/domain/two-factor/two-factor.js";
 
 const SERVICE_NAME = "verifyJWT";
 export const TOKEN_PREFIX = "Bearer ";
 
-type TokenPayload = jwt.JwtPayload & { id: string };
+type TokenPayload = jwt.JwtPayload & { id: string; purpose?: string };
 
 const isTokenPayload = (payload: unknown): payload is TokenPayload => {
 	return typeof payload === "object" && payload !== null && "id" in payload && typeof payload.id === "string";
@@ -65,6 +66,10 @@ export const createVerifyJWT = (settingsService: ISettingsService, usersReposito
 				return;
 			} else if (isTokenPayload(decoded)) {
 				try {
+					if (decoded.purpose === TWO_FACTOR_CHALLENGE_PURPOSE) {
+						next(new AppError(middlewareErrors.unauthenticated, { message: "Token is no longer valid", service: SERVICE_NAME }));
+						return;
+					}
 					const user = await usersRepository.findAuthenticatedUser(decoded.id);
 					if (!user || isIssuedBeforePasswordChange(decoded, user)) {
 						next(new AppError(middlewareErrors.unauthenticated, { message: "Token is no longer valid", service: SERVICE_NAME }));

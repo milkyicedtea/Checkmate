@@ -2,12 +2,19 @@ import { IAuthController } from "@/api/controllers/authController.js";
 import { RouteTable } from "@/api/routes/defineRoutes.js";
 import {
 	authPayloadResponseSchema,
+	loginResponseSchema,
 	superadminExistsResponseSchema,
 	loginValidation,
 	newPasswordValidation,
 	recoveryTokenBodyValidation,
 	recoveryValidation,
 	registrationBodyValidation,
+	twoFactorChallengeValidation,
+	twoFactorCodeValidation,
+	twoFactorDisableValidation,
+	twoFactorEnableResponseSchema,
+	twoFactorSetupResponseSchema,
+	twoFactorSetupValidation,
 } from "@/api/validation/authValidation.js";
 import {
 	createUserBodyValidation,
@@ -25,6 +32,7 @@ import { userErrors } from "@/domain/users/user.errors.js";
 import { inviteErrors } from "@/domain/invites/invite.errors.js";
 import { recoveryTokenErrors } from "@/domain/recovery-tokens/recovery-token.errors.js";
 import { emailErrors } from "@/service/email.errors.js";
+import { twoFactorErrors } from "@/domain/two-factor/two-factor.errors.js";
 
 export const authRoutes: RouteTable<IAuthController> = {
 	prefix: "/auth",
@@ -50,15 +58,25 @@ export const authRoutes: RouteTable<IAuthController> = {
 			errors: [userErrors.invalidCredentials],
 			auth: "none",
 			body: loginValidation,
-			response: authPayloadResponseSchema,
+			response: loginResponseSchema,
 			spec: (d) => ({
 				...d,
 				request: { body: { content: json(loginValidation, { email: "ada@example.com", password: "S3cure!Passw0rd" }) } },
 				responses: {
 					...d.responses,
-					"200": okJson(authPayloadResponseSchema, "OK", { user: userExample, token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }),
+					"200": okJson(loginResponseSchema, "OK", { user: userExample, token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }),
 				},
 			}),
+		},
+		{
+			method: "post",
+			path: "/login/2fa",
+			handler: "loginWithTwoFactor",
+			summary: "Complete login with a two-factor or backup code",
+			errors: [twoFactorErrors.invalidTwoFactorChallenge, twoFactorErrors.invalidTwoFactorCode],
+			auth: "none",
+			body: twoFactorChallengeValidation,
+			response: authPayloadResponseSchema,
 		},
 		{
 			method: "post",
@@ -87,7 +105,7 @@ export const authRoutes: RouteTable<IAuthController> = {
 			errors: [userErrors.passwordUnchanged, recoveryTokenErrors.notFound, userErrors.notFound],
 			auth: "none",
 			body: newPasswordValidation,
-			response: authPayloadResponseSchema,
+			response: loginResponseSchema,
 		},
 		{
 			method: "get",
@@ -159,6 +177,45 @@ export const authRoutes: RouteTable<IAuthController> = {
 			errors: [userErrors.cannotDeleteSelf, userErrors.demoUserProtected, userErrors.notOnTeam, userErrors.roleAboveCaller, userErrors.notFound],
 			roles: ["admin", "superadmin"],
 			params: getUserByIdParamValidation,
+		},
+		{
+			method: "post",
+			path: "/two-factor/setup",
+			handler: "setupTwoFactor",
+			summary: "Start two-factor authentication setup",
+			errors: [
+				userErrors.notFound,
+				userErrors.incorrectCurrentPassword,
+				twoFactorErrors.twoFactorAlreadyEnabled,
+				twoFactorErrors.twoFactorEncryptionRequired,
+			],
+			roles: ["user", "admin", "superadmin"],
+			body: twoFactorSetupValidation,
+			response: twoFactorSetupResponseSchema,
+		},
+		{
+			method: "post",
+			path: "/two-factor/enable",
+			handler: "enableTwoFactor",
+			summary: "Enable two-factor authentication and generate backup codes",
+			errors: [
+				userErrors.notFound,
+				twoFactorErrors.twoFactorAlreadyEnabled,
+				twoFactorErrors.twoFactorSetupRequired,
+				twoFactorErrors.invalidTwoFactorCode,
+			],
+			roles: ["user", "admin", "superadmin"],
+			body: twoFactorCodeValidation,
+			response: twoFactorEnableResponseSchema,
+		},
+		{
+			method: "post",
+			path: "/two-factor/disable",
+			handler: "disableTwoFactor",
+			summary: "Disable two-factor authentication",
+			errors: [userErrors.notFound, userErrors.incorrectCurrentPassword, twoFactorErrors.twoFactorNotEnabled, twoFactorErrors.invalidTwoFactorCode],
+			roles: ["user", "admin", "superadmin"],
+			body: twoFactorDisableValidation,
 		},
 		{
 			method: "get",

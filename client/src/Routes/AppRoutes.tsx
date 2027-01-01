@@ -366,6 +366,14 @@ const AppRoutes = () => {
 					}
 				/>
 				<Route
+					path="account/security"
+					element={
+						<RoleProtectedRoute roles={["user", "admin", "superadmin"]}>
+							<Account open={"security"} />
+						</RoleProtectedRoute>
+					}
+				/>
+				<Route
 					path="account/team"
 					element={
 						<RoleProtectedRoute roles={["admin", "superadmin"]}>

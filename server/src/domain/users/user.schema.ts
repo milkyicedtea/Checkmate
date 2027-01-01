@@ -22,6 +22,9 @@ export const userSchema = z.object({
 	whatsNewSeen: z.string().optional(),
 	notificationsSeenAt: z.string().optional(),
 	passwordChangedAt: z.string().optional(),
+	twoFactorEnabled: z.boolean(),
+	twoFactorSecret: z.string().optional(),
+	twoFactorBackupCodeHashes: z.array(z.string()).optional(),
 	createdAt: z.string(),
 	updatedAt: z.string(),
 });
@@ -35,10 +38,11 @@ export const userExample = {
 	isVerified: true,
 	role: ["admin"],
 	teamId: "65f1c2a4d8b9e01234567890",
+	twoFactorEnabled: false,
 	createdAt: "2026-04-01T10:00:00.000Z",
 	updatedAt: "2026-04-15T14:30:00.000Z",
 };
 
 export const userResponseSchema = userSchema
-	.omit({ password: true, profileImage: true, passwordChangedAt: true })
+	.omit({ password: true, profileImage: true, passwordChangedAt: true, twoFactorSecret: true, twoFactorBackupCodeHashes: true })
 	.meta({ id: "User", example: userExample });
