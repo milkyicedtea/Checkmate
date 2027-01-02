@@ -143,24 +143,24 @@ export const getAccountMenu = (
 	const menu: SidebarMenuItem[] = [
 		{
 			name: t("components.sidebar.accountMenu.profile"),
-			path: "account/profile",
+			path: "account",
 			icon: <Icon icon={User} />,
 		},
 		{
 			name: t("components.sidebar.accountMenu.password"),
-			path: "account/password",
+			path: "account?tab=password",
 			icon: <Icon icon={Lock} />,
 			roles: ["user", "admin", "superadmin"],
 		},
 		{
 			name: t("components.sidebar.accountMenu.security"),
-			path: "account/security",
+			path: "account?tab=security",
 			icon: <Icon icon={Shield} />,
 			roles: ["user", "admin", "superadmin"],
 		},
 		{
 			name: t("components.sidebar.accountMenu.team"),
-			path: "account/team",
+			path: "account?tab=team",
 			icon: <Icon icon={Users} />,
 			roles: ["admin", "superadmin"],
 		},

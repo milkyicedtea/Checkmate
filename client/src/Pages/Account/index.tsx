@@ -1,8 +1,9 @@
 import { BasePage, Tabs, Tab, TabIcon } from "@/Components/design-elements";
 import { Lock, Shield, User, Users, type LucideIcon } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { useSearchParams } from "react-router-dom";
 import { TabProfile } from "./TabProfile";
 import { TabPassword } from "./TabPassword";
 import { TabSecurity } from "./TabSecurity";
@@ -39,31 +40,48 @@ const ACCOUNT_TABS: {
 
 type AccountTabKey = "profile" | "password" | "security" | "team";
 
-interface AccountProps {
-	open?: AccountTabKey;
-}
-
-const Account = ({ open = "profile" }: AccountProps) => {
+const Account = () => {
 	const { t } = useTranslation();
 	const userRoles = useSelector((state: RootState) => state.auth.user?.role) ?? [];
+	const [searchParams, setSearchParams] = useSearchParams();
 	const visibleTabs = ACCOUNT_TABS.filter(
 		(tab) => !tab.roles || tab.roles.some((role) => userRoles.includes(role))
 	);
-	const [requestedTab, setRequestedTab] = useState<AccountTabKey>(open);
-	const activeTab: AccountTabKey = visibleTabs.some((tab) => tab.key === requestedTab)
-		? requestedTab
-		: "profile";
 
-	// Sync activeTab when open prop changes (e.g., navigating from sidebar)
+	const requestedTab = searchParams.get("tab");
+	const firstVisibleTab: AccountTabKey = visibleTabs[0]?.key ?? "profile";
+	const activeTab: AccountTabKey =
+		visibleTabs.find((tab) => tab.key === requestedTab)?.key ?? firstVisibleTab;
+
+	const handleTabChange = (tab: AccountTabKey) => {
+		const updated = new URLSearchParams(searchParams);
+		if (tab === firstVisibleTab) {
+			updated.delete("tab");
+		} else {
+			updated.set("tab", tab);
+		}
+		setSearchParams(updated, { replace: true });
+	};
+
+	// Drop a "tab" param that does not resolve to a rendered tab, or that names
+	// the first tab, which is addressed with no param at all.
 	useEffect(() => {
-		setRequestedTab(open);
-	}, [open]);
+		if (requestedTab === null) {
+			return;
+		}
+		if (requestedTab === activeTab && activeTab !== firstVisibleTab) {
+			return;
+		}
+		const updated = new URLSearchParams(searchParams);
+		updated.delete("tab");
+		setSearchParams(updated, { replace: true });
+	}, [requestedTab, activeTab, firstVisibleTab, searchParams, setSearchParams]);
 
 	return (
 		<BasePage headerKey="account">
 			<Tabs
 				value={activeTab}
-				onChange={(_, value: AccountTabKey) => setRequestedTab(value)}
+				onChange={(_, value: AccountTabKey) => handleTabChange(value)}
 			>
 				{visibleTabs.map((tab) => (
 					<Tab
