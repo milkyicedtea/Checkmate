@@ -354,31 +354,43 @@ const AppRoutes = () => {
 				/>
 
 				<Route
+					path="account"
+					element={<Account />}
+				/>
+				<Route
 					path="account/profile"
-					element={<Account open={"profile"} />}
+					element={
+						<Navigate
+							to="/account"
+							replace
+						/>
+					}
 				/>
 				<Route
 					path="account/password"
 					element={
-						<RoleProtectedRoute roles={["user", "admin", "superadmin"]}>
-							<Account open={"password"} />
-						</RoleProtectedRoute>
+						<Navigate
+							to="/account?tab=password"
+							replace
+						/>
 					}
 				/>
 				<Route
 					path="account/security"
 					element={
-						<RoleProtectedRoute roles={["user", "admin", "superadmin"]}>
-							<Account open={"security"} />
-						</RoleProtectedRoute>
+						<Navigate
+							to="/account?tab=security"
+							replace
+						/>
 					}
 				/>
 				<Route
 					path="account/team"
 					element={
-						<RoleProtectedRoute roles={["admin", "superadmin"]}>
-							<Account open={"team"} />
-						</RoleProtectedRoute>
+						<Navigate
+							to="/account?tab=team"
+							replace
+						/>
 					}
 				/>
 				<Route
